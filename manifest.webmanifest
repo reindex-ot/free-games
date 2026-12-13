@@ -1,0 +1,25 @@
+{
+  "background_color": "#12141c",
+  "description": "Epic Games Store・Steam・Amazon Luna・GOGの無料配布とセール情報の一覧",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "ja",
+  "name": "無料配布・セール一覧",
+  "scope": ".",
+  "short_name": "無料配布",
+  "start_url": ".",
+  "theme_color": "#12141c"
+}
