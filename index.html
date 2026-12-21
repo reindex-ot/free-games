@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#12141c">
-<meta name="description" content="Epic Games Store・Steam・Amazon Luna・GOGの無料配布とセール情報の一覧">
+<meta name="description" content="Epic Games Store・Steam・Amazon Luna・GOGの無料配布、有料化予定の無料ゲーム、セール情報の一覧">
 <title>無料配布・セール一覧</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <body>
 <header class="site-header">
   <h1>無料配布・セール一覧</h1>
-  <p class="subtitle">Epic / Steam / Amazon Luna / GOG の無料配布（開発側の独自配布を含む）とセール情報</p>
+  <p class="subtitle">Epic / Steam / Amazon Luna / GOG の無料配布（開発側の独自配布を含む）、有料化予定の無料ゲームとセール情報</p>
   <div class="header-actions">
     <button id="refresh-btn" type="button">↻ 更新</button>
     <span id="last-updated" aria-live="polite"></span>
@@ -23,21 +23,39 @@
 </header>
 
 <main>
-  <section aria-labelledby="giveaways-heading">
-    <h2 id="giveaways-heading">無料配布</h2>
-    <div class="controls">
-      <div class="chips" role="group" aria-label="プラットフォームで絞り込み" id="platform-chips">
-        <button type="button" class="chip" data-platform="all" aria-pressed="true">すべて</button>
-        <button type="button" class="chip" data-platform="Epic Games Store" aria-pressed="false">Epic</button>
-        <button type="button" class="chip" data-platform="Steam" aria-pressed="false">Steam</button>
-        <button type="button" class="chip" data-platform="Amazon Luna" aria-pressed="false">Amazon Luna</button>
-        <button type="button" class="chip" data-platform="GOG" aria-pressed="false">GOG</button>
-      </div>
-      <label class="toggle">
-        <input type="checkbox" id="unclaimed-only">
-        <span>未受け取りのみ</span>
-      </label>
+  <div class="category-tabs" role="group" aria-label="カテゴリー" id="category-tabs">
+    <button type="button" class="tab" data-category="summary" aria-pressed="true">無料まとめ</button>
+    <button type="button" class="tab" data-category="giveaways" aria-pressed="false">無料配布</button>
+    <button type="button" class="tab" data-category="going-paid" aria-pressed="false">有料化予定</button>
+    <button type="button" class="tab" data-category="sales" aria-pressed="false">セール</button>
+  </div>
+
+  <div class="controls" id="free-controls">
+    <div class="chips" role="group" aria-label="プラットフォームで絞り込み" id="platform-chips">
+      <button type="button" class="chip" data-platform="all" aria-pressed="true">すべて</button>
+      <button type="button" class="chip" data-platform="Epic Games Store" aria-pressed="false">Epic</button>
+      <button type="button" class="chip" data-platform="Steam" aria-pressed="false">Steam</button>
+      <button type="button" class="chip" data-platform="Amazon Luna" aria-pressed="false">Amazon Luna</button>
+      <button type="button" class="chip" data-platform="GOG" aria-pressed="false">GOG</button>
     </div>
+    <label class="toggle">
+      <input type="checkbox" id="unclaimed-only">
+      <span>未受け取りのみ</span>
+    </label>
+  </div>
+
+  <section aria-labelledby="summary-heading" id="panel-summary">
+    <h2 id="summary-heading">無料まとめ</h2>
+    <div id="summary" class="card-grid" aria-live="polite">
+      <p class="empty">読み込み中…</p>
+    </div>
+    <p class="note">無料配布・開発側配布・有料化予定を重複なくまとめた一覧です（セールは含みません）。
+      Amazon Luna（Prime会員向け配布）はブラウザから取得できる公開APIがないため、このまとめには含まれません。
+      <a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">Prime Gamingで確認</a>してください。</p>
+  </section>
+
+  <section aria-labelledby="giveaways-heading" id="panel-giveaways" hidden>
+    <h2 id="giveaways-heading">無料配布</h2>
     <div id="giveaways" class="card-grid" aria-live="polite">
       <p class="empty">読み込み中…</p>
     </div>
@@ -45,7 +63,18 @@
       <a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">Prime Gamingで確認</a>してください。</p>
   </section>
 
-  <section aria-labelledby="sales-heading">
+  <section aria-labelledby="going-paid-heading" id="panel-going-paid" hidden>
+    <h2 id="going-paid-heading">有料化予定（現在無料）</h2>
+    <div id="going-paid" class="card-grid" aria-live="polite">
+      <p class="empty">読み込み中…</p>
+    </div>
+    <p class="note">現在無料で、有料化が告知・報道されたSteamタイトルです。有料化日・予定価格は告知・報道にある場合のみ表示し、日付が分からないものは推測しません。
+      ブラウザ版はSteamの現在価格を自動確認できない（CORS制約）ため、受け取り前にストアで無料かどうか最終確認してください。
+      取得元: gg.deals freebies とSteam開発者告知の報道（RSSをrss2json経由で取得）。
+      <a href="https://gg.deals/news/freebies/" target="_blank" rel="noopener noreferrer">gg.dealsのfreebies一覧</a>でも確認できます。</p>
+  </section>
+
+  <section aria-labelledby="sales-heading" id="panel-sales" hidden>
     <h2 id="sales-heading">セール（40%以上オフ）</h2>
     <div class="controls">
       <label class="search">
@@ -77,7 +106,7 @@
 </main>
 
 <footer>
-  <p>データ取得元: CheapShark / GamerPower。期限・価格は各ストアで最終確認してください。</p>
+  <p>データ取得元: CheapShark / GamerPower / gg.deals・Steam開発者告知の報道（rss2json経由）。期限・価格は各ストアで最終確認してください。</p>
 </footer>
 
 <script src="app.js" defer></script>

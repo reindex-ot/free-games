@@ -47,10 +47,22 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 #refresh-btn[disabled] { opacity: .55; cursor: wait; }
 #last-updated { color: var(--muted); font-size: .9rem; }
 
+.category-tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 14px;
+}
+.category-tabs .tab {
+  min-height: 44px; padding: 8px 18px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font-size: 1rem; font-weight: 700; cursor: pointer;
+}
+.category-tabs .tab[aria-pressed="true"] {
+  background: var(--accent-strong); border-color: var(--accent-strong); color: #fff;
+}
 .controls {
   display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
   margin-bottom: 14px;
 }
+.controls[hidden] { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   min-height: 44px; padding: 8px 16px; border-radius: 999px;
@@ -94,6 +106,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   background: var(--surface-2); color: var(--text); font-size: .85rem;
 }
 .badge.free { background: #14532d; color: var(--ok); font-weight: 700; }
+.badge.going-paid { background: #713f12; color: #fde68a; font-weight: 700; }
 .price { font-size: 1.05rem; }
 .price .was { color: var(--muted); text-decoration: line-through; margin-right: 8px; }
 .price .off { color: var(--ok); font-weight: 700; }
@@ -131,5 +144,6 @@ footer { color: var(--muted); font-size: .9rem; }
     --accent-strong: #0b5cad; --ok: #0d6e33; --border: #c3c8d8;
   }
   .badge.free { background: #d9f2e2; }
+  .badge.going-paid { background: #fef3c7; color: #92400e; }
   .card .actions button[aria-pressed="true"] { background: #d9f2e2; }
 }
