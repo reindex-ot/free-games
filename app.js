@@ -504,7 +504,7 @@ function formatDeadline(date) {
 }
 
 function formatGoingPaidDate(item) {
-  if (!item.endDate) return "有料化日: 告知・報道で確認";
+  if (!item.endDate) return "有料化日: 告知・報道を確認";
   // Date-only announcement: show the announced calendar date as-is.
   const fmt = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "UTC",
@@ -514,7 +514,7 @@ function formatGoingPaidDate(item) {
   });
   const label = `有料化予定日: ${fmt.format(item.endDate)}`;
   return item.endDate.getTime() < Date.now()
-    ? `${label}（過ぎていますが、まだ無料の場合があります。ストアで確認してください）`
+    ? `${label}（過ぎています。まだ無料の場合があるため、ストアで確認してください）`
     : label;
 }
 
@@ -595,7 +595,7 @@ function renderFreeList(container, allItems, emptyText) {
     container.append(emptyState(
       query ? "search_off" : "card_giftcard",
       state.platform === "Amazon Luna"
-        ? "Amazon Lunaの配布はこのページでは取得できません。Prime Gamingのリンクから確認してください。"
+        ? "Amazon Lunaの配布はこのページでは取得できません。Prime Gamingで確認してください。"
         : query
           ? `「${state.query.trim()}」に一致するタイトルはありません。`
           : emptyText));
@@ -644,7 +644,7 @@ function renderFreeList(container, allItems, emptyText) {
     if (goingPaid && g.plannedPrice) {
       body.append(el("p", "worth", `有料化後の予定価格 ${g.plannedPrice}`));
     } else if (g.worth) {
-      body.append(el("p", "worth", `通常 ${g.worth}`));
+      body.append(el("p", "worth", `通常価格 ${g.worth}`));
     }
 
     const remain = el("p", `remain-pill${claimed ? " claimed" : isUrgent(g) ? " urgent" : ""}`);
@@ -662,7 +662,7 @@ function renderFreeList(container, allItems, emptyText) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.setAttribute("aria-label",
-      goingPaid ? `${g.title} をSteamで確認` : `${g.title} の受け取りページへ（${g.platform}）`);
+      goingPaid ? `${g.title}をSteamで確認` : `${g.title}の受け取りページを開く（${g.platform}）`);
     actions.append(link);
     if (goingPaid && g.announcementUrl) {
       const ann = el("a", "btn outlined");
@@ -670,7 +670,7 @@ function renderFreeList(container, allItems, emptyText) {
       ann.href = g.announcementUrl;
       ann.target = "_blank";
       ann.rel = "noopener noreferrer";
-      ann.setAttribute("aria-label", `${g.title} の有料化の告知・報道`);
+      ann.setAttribute("aria-label", `${g.title}の有料化に関する告知・報道を開く`);
       actions.append(ann);
     }
     const toggle = el("button", `btn ${claimed ? "tonal" : "outlined"}`);
@@ -679,7 +679,7 @@ function renderFreeList(container, allItems, emptyText) {
     toggle.append(icon(claimed ? "check_circle" : "check"),
       document.createTextNode(claimed ? "済み" : "受け取った"));
     toggle.setAttribute("aria-pressed", String(claimed));
-    toggle.setAttribute("aria-label", `${g.title} を受け取り済みとして${claimed ? "解除" : "マーク"}`);
+    toggle.setAttribute("aria-label", claimed ? `${g.title}の受け取り済みを解除` : `${g.title}を受け取り済みにする`);
     toggle.addEventListener("click", () => {
       setClaimed(g, !isClaimed(g));
       renderAll();
@@ -697,7 +697,7 @@ function renderFreeList(container, allItems, emptyText) {
 }
 
 function remainingText(item) {
-  if (!item.endDate) return item.kind === "going-paid" ? "有料化日は告知で確認" : "期限はストアで確認";
+  if (!item.endDate) return item.kind === "going-paid" ? "有料化日は告知・報道を確認" : "期限はストアで確認";
   const diff = item.endDate.getTime() - Date.now();
   if (diff <= 0) return item.kind === "going-paid" ? "予定日を過ぎても無料中" : "期限を過ぎています";
   const mins = Math.floor(diff / 60000), hours = Math.floor(mins / 60), days = Math.floor(hours / 24);
@@ -765,7 +765,9 @@ function renderHero() {
     box.append(icon("check_circle"), el("p", "done-title", items.length ? "すべて受け取り済みです" : "現在表示できる無料ゲームはありません"));
     if (items.length) {
       const future = items.filter(g => g.endDate && g.endDate.getTime() > Date.now()).sort((x,y)=>x.endDate-y.endDate)[0];
-      if (future) box.append(el("p", "done-next", `次は${future.title}・${formatDeadline(future.endDate).replace("受け取り期限: ","")}まで`));
+      if (future) box.append(el("p", "done-next", future.kind === "going-paid"
+        ? `次は${future.title}・${formatGoingPaidDate(future)}`
+        : `次は${future.title}・${formatDeadline(future.endDate).replace("受け取り期限: ", "")}`));
     }
     hero.append(box); return;
   }
@@ -803,7 +805,7 @@ function renderFreeLists() {
     giveaways: renderFreeList($("#giveaways"), state.giveaways,
       "現在表示できる無料配布はありません。"),
     "going-paid": renderFreeList($("#going-paid"), state.goingPaid,
-      "現在表示できる有料化予定の無料ゲームはありません。取得できなかった場合は下のgg.dealsリンクから確認してください。"),
+      "現在表示できる有料化予定の無料ゲームはありません。取得できなかった場合は、下のgg.dealsのリンクから確認してください。"),
   };
   for (const [name, count] of Object.entries(counts)) {
     document.getElementById(`count-${name}`).textContent = count ? `${count}件` : "";
@@ -895,7 +897,7 @@ function renderSales() {
     link.href = s.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.setAttribute("aria-label", `${s.title} を${s.platform}で見る`);
+    link.setAttribute("aria-label", `${s.title}を${s.platform}で見る`);
     actions.append(link);
     body.append(actions);
     card.append(body);
@@ -1084,7 +1086,7 @@ async function refresh() {
   }
 
   if (errors.length) {
-    showToast(`取得できなかった情報源: ${errors.join("、")}（表示は前回取得分を含む場合があります）`);
+    showToast(`取得に失敗した情報源: ${errors.join("、")}（前回取得分を表示している場合があります）`);
   }
   btn.disabled = false;
   btn.classList.remove("loading");
@@ -1267,7 +1269,7 @@ function setCategory(category) {
   $("#hero").hidden = isSales || Boolean(state.query.trim());
   $("#platform-chips").hidden = isSales;
   $("#sale-chips").hidden = !isSales;
-  const titles = { summary: "無料ゲームまとめ", giveaways: "無料配布中", "going-paid": "有料化予定", sales: "セール・格安キー" };
+  const titles = { summary: "無料ゲームまとめ", giveaways: "無料配布", "going-paid": "有料化予定", sales: "セール" };
   $("#page-title").textContent = titles[category];
   renderPlatformChips();
   $("#unclaimed-only").hidden = isSales;
