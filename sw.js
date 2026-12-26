@@ -2,11 +2,14 @@
 
 /* App-shell cache for offline use. API responses are not cached here;
  * the page keeps the last fetched data in localStorage instead.
+ * Google Fonts (Roboto / Noto Sans JP / Material Symbols) are cached at
+ * runtime so icons and type survive offline after the first load.
  * All paths are relative so the app works under a subpath
  * (e.g. https://reindex-ot.github.io/free-games/).
  */
 
-const CACHE_NAME = "free-games-shell-v2";
+const CACHE_NAME = "free-games-shell-v4";
+const FONT_CACHE_NAME = "free-games-fonts-v1";
 const SHELL_FILES = [
   ".",
   "index.html",
@@ -14,6 +17,9 @@ const SHELL_FILES = [
   "app.js",
   "manifest.webmanifest",
   "icons/icon.svg",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,16 +34,37 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key !== CACHE_NAME && key !== FONT_CACHE_NAME)
+          .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  // Only handle same-origin GET requests (the app shell).
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  // Fonts: cache-first (the CSS is versioned by Google, files are immutable).
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response.ok || response.type === "opaque") {
+            const copy = response.clone();
+            caches.open(FONT_CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Only handle same-origin GET requests (the app shell) beyond fonts.
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {

@@ -1,25 +1,45 @@
 {
-  "background_color": "#12141c",
-  "description": "Epic Games Store・Steam・Amazon Luna・GOGの無料配布とセール情報の一覧",
+  "background_color": "#eef2fb",
+  "categories": [
+    "entertainment",
+    "games",
+    "shopping"
+  ],
+  "description": "Epic Games Store・Steam・Amazon Luna・GOGの無料配布、有料化予定の無料ゲーム、セール情報の一覧",
+  "dir": "ltr",
   "display": "standalone",
   "icons": [
     {
-      "src": "icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
     },
     {
-      "src": "icons/icon.svg",
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/icon-maskable-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
     }
   ],
+  "id": "./",
   "lang": "ja",
   "name": "無料配布・セール一覧",
-  "scope": ".",
+  "orientation": "portrait",
+  "scope": "./",
   "short_name": "無料配布",
-  "start_url": ".",
-  "theme_color": "#12141c"
+  "start_url": "./",
+  "theme_color": "#1c67e9"
 }
