@@ -1413,11 +1413,63 @@ footer { color: var(--md-sys-color-on-surface-variant); font-size: 0.875rem; mar
   -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
 }
 
-/* Stat tiles: labels must fit on phone widths (no truncation) */
-.stat-tiles { gap: 8px; }
-.stat-tile { padding: 12px 10px; }
+/* Stat tiles: three equal columns (minmax(0,1fr) so label length cannot
+   widen a track), equal height, shared left edge and uniform padding.
+   Labels must fit on phone widths; counts keep tabular figures so
+   1-3 digit values sit in the same place. */
+.stat-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; align-items: stretch;
+}
+.stat-tile {
+  display: flex; flex-direction: column; justify-content: flex-start;
+  min-height: 88px; padding: 12px 10px;
+}
 .stat-label {
-  gap: 4px; overflow: visible; text-overflow: clip;
-  font-size: clamp(0.6875rem, 3.4vw, 0.8125rem);
+  gap: 5px; overflow: visible; text-overflow: clip; line-height: 1.3;
+  font-size: clamp(0.65625rem, 3.1vw, 0.8125rem);
 }
 .stat-label .ms { font-size: 16px; flex: none; }
+.stat-count {
+  margin-top: 6px; line-height: 1.1;
+  font-size: clamp(1.5rem, 7vw, 1.75rem);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 340px) {
+  .stat-tile { padding: 10px 8px; }
+  .stat-label { gap: 4px; }
+}
+@media (min-width: 600px) {
+  .stat-tiles { gap: 12px; }
+  .stat-tile { min-height: 96px; padding: 14px 16px; }
+  .stat-label { font-size: 0.8125rem; gap: 6px; }
+  .stat-label .ms { font-size: 18px; }
+  .stat-count { font-size: 1.75rem; }
+}
+
+/* Drawer density aligned with the Muse page (M3 360dp drawer):
+   compact rows, smaller theme swatches with the ring on the dot itself
+   (the old ring sat on the 48px button, away from the 38px dot). */
+.drawer { padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); }
+.drawer-head { margin: 0 -4px 4px 4px; min-height: 48px; }
+.drawer section { margin-top: 20px; }
+.drawer h3 { margin: 0 4px 8px; font-size: 0.875rem; }
+.drawer h3 .ms { font-size: 20px; }
+.drawer-note { margin: 8px 4px 0; font-size: 0.8125rem; }
+.redeem-list a { min-height: 48px; padding: 0 12px; gap: 12px; font-size: 0.9375rem; }
+.redeem-list .trailing { font-size: 18px; }
+.swatches {
+  grid-template-columns: repeat(6, 40px);
+  justify-content: space-between; gap: 8px 4px;
+  padding: 2px 4px;
+}
+.swatch { width: 40px; height: 40px; margin: 0; }
+.swatch .swatch-dot { width: 32px; height: 32px; }
+.swatch .ms { font-size: 18px; }
+.swatch[aria-pressed="true"] { box-shadow: none; }
+.swatch[aria-pressed="true"] .swatch-dot {
+  box-shadow: 0 0 0 2px var(--md-sys-color-surface-container-low),
+    0 0 0 4px var(--md-sys-color-primary);
+}
+.segmented button { min-height: 44px; font-size: 0.875rem; }
+.segmented button .ms { font-size: 18px; }
