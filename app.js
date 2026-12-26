@@ -40,7 +40,9 @@ const GIVEAWAY_STORE_IDS = ["1", "7", "25"]; // Steam, GOG, Epic
 const SALE_STORE_IDS = ["1", "7", "25", "11", "15", "13", "8"];
 
 const CLAIMED_KEY = "free-games-claimed-v1";
-const CACHE_KEY = "free-games-cache-v1";
+// v2: cached items from v1 carry cheapshark.com/redirect URLs, which
+// CheapShark's Cloudflare blocks; drop that cache instead of reusing it.
+const CACHE_KEY = "free-games-cache-v2";
 
 const state = {
   giveaways: [],
@@ -122,6 +124,36 @@ function isNoiseTitle(title) {
   return /\b(starter pack|dlc|season pass|currency|coins?|points? pack|skin|outfit)\b/i.test(title);
 }
 
+// Link straight to the store, never via cheapshark.com/redirect:
+// CheapShark's Cloudflare blocks those navigations ("Sorry, you have
+// been blocked"). Steam deals carry a steamAppID for a direct product
+// page; every other store falls back to its title search page.
+function dealUrl(d) {
+  const q = encodeURIComponent(d.title);
+  switch (String(d.storeID)) {
+    case "1": // Steam
+      return d.steamAppID
+        ? `https://store.steampowered.com/app/${d.steamAppID}/`
+        : `https://store.steampowered.com/search/?term=${q}`;
+    case "7": // GOG
+      return `https://www.gog.com/en/games?query=${q}`;
+    case "25": // Epic Games Store
+      return `https://store.epicgames.com/ja/browse?q=${q}&sortBy=relevancy&sortDir=DESC&count=40`;
+    case "11": // Humble Store
+      return `https://www.humblebundle.com/store/search?search=${q}`;
+    case "15": // Fanatical
+      return `https://www.fanatical.com/en/search?search=${q}`;
+    case "13": // Ubisoft Store
+      return `https://store.ubisoft.com/search?q=${q}`;
+    case "8": // EA App
+      return `https://store.ea.com/commerce/app/products?search=${q}`;
+    default:
+      return d.steamAppID
+        ? `https://store.steampowered.com/app/${d.steamAppID}/`
+        : `https://store.steampowered.com/search/?term=${q}`;
+  }
+}
+
 async function fetchJson(url) {
   const res = await fetch(url, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -141,7 +173,7 @@ async function fetchCheapSharkFree() {
       title: d.title,
       platform: STORE_NAMES[d.storeID] || `Store ${d.storeID}`,
       endDate: null, // CheapShark publishes no end date
-      url: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`,
+      url: dealUrl(d),
       image: d.thumb || "",
       worth: `$${Number(d.normalPrice).toFixed(2)}`,
       source: "CheapShark",
@@ -451,7 +483,7 @@ async function fetchSales() {
       normalPrice: Number(d.normalPrice),
       savings: Math.round(Number(d.savings)),
       steamRating: Number(d.steamRatingPercent) || null,
-      url: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`,
+      url: dealUrl(d),
       image: d.thumb || "",
     }));
 }
