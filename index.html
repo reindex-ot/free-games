@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0..1,0&icon_names=brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_off,dark_mode,done_all,event,grid_view,inbox,install_mobile,light_mode,menu,open_in_new,paid,palette,redeem,refresh,schedule,search,search_off,sell,sort,star,storefront,undo" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_off,dark_mode,done_all,event,grid_view,inbox,install_mobile,light_mode,menu,open_in_new,paid,palette,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,storefront,undo" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -53,14 +53,14 @@
     </button>
     <button type="button" class="nav-item" data-category="giveaways">
       <span class="nav-indicator">
-        <span class="ms" aria-hidden="true">card_giftcard</span>
+        <span class="ms" aria-hidden="true">redeem</span>
         <span class="nav-badge" id="badge-giveaways" hidden></span>
       </span>
       <span class="nav-label">無料配布</span>
     </button>
     <button type="button" class="nav-item" data-category="going-paid">
       <span class="nav-indicator">
-        <span class="ms" aria-hidden="true">paid</span>
+        <span class="ms" aria-hidden="true">price_change</span>
         <span class="nav-badge" id="badge-going-paid" hidden></span>
       </span>
       <span class="nav-label">有料化予定</span>
@@ -68,6 +68,7 @@
     <button type="button" class="nav-item" data-category="sales">
       <span class="nav-indicator">
         <span class="ms" aria-hidden="true">sell</span>
+        <span class="nav-badge" id="badge-sales" hidden></span>
       </span>
       <span class="nav-label">セール</span>
     </button>
@@ -79,59 +80,43 @@
               aria-haspopup="dialog" aria-controls="drawer">
         <span class="ms" aria-hidden="true">menu</span>
       </button>
-      <h1>無料配布・セール一覧</h1>
+      <h1 id="page-title">無料ゲームまとめ</h1>
       <span id="last-updated" aria-live="polite"></span>
-      <button type="button" id="refresh-btn" class="icon-btn" aria-label="最新の情報に更新">
-        <span class="ms" aria-hidden="true">refresh</span>
+      <button type="button" id="refresh-btn" class="refresh-btn" aria-label="今すぐ確認">
+        <span class="ms" aria-hidden="true">refresh</span><span class="refresh-label">今すぐ確認</span>
       </button>
     </header>
 
     <main>
-      <!-- Deadline hero (free categories only) -->
-      <section class="hero" id="hero" aria-label="未受け取りの状況">
-        <div class="hero-main">
-          <p class="hero-label"><span class="ms" aria-hidden="true">card_giftcard</span>未受け取り</p>
-          <p class="hero-count"><span id="hero-unclaimed">–</span><span class="hero-unit">件</span></p>
-          <p class="hero-deadline" id="hero-deadline">読み込み中…</p>
-        </div>
-        <div class="hero-progress-wrap">
-          <div class="hero-progress" role="progressbar" id="hero-progress"
-               aria-label="受け取り済みの割合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="hero-progress-fill" id="hero-progress-fill"></div>
-          </div>
-          <p class="hero-progress-label" id="hero-progress-label"></p>
-        </div>
-      </section>
+      <!-- Stat tiles -->
+      <section class="stat-tiles" id="stat-tiles" aria-label="件数の内訳"></section>
 
-      <!-- Unified toolbar: search + sort, then filter chips -->
+      <!-- Deadline hero / all-claimed panel (free categories only) -->
+      <section class="hero" id="hero" aria-label="期限が最も近い未受け取り"></section>
+
+      <!-- Unified toolbar: full-width search, then chips + sort -->
       <div class="toolbar" id="toolbar">
-        <div class="toolbar-row">
-          <label class="search-bar">
-            <span class="ms" aria-hidden="true">search</span>
-            <span class="visually-hidden">タイトルで検索</span>
-            <input type="search" id="search-input" placeholder="タイトルで検索" autocomplete="off">
-            <button type="button" id="search-clear" class="icon-btn small" aria-label="検索をクリア" hidden>
-              <span class="ms" aria-hidden="true">close</span>
+        <label class="search-bar">
+          <span class="ms" aria-hidden="true">search</span>
+          <span class="visually-hidden">タイトルで検索</span>
+          <input type="search" id="search-input" placeholder="タイトルで検索" autocomplete="off">
+          <button type="button" id="search-clear" class="icon-btn small" aria-label="検索をクリア" hidden>
+            <span class="ms" aria-hidden="true">close</span>
+          </button>
+        </label>
+        <div class="chips-line">
+          <div class="chips-row" id="chips-row">
+            <div class="chips" role="group" aria-label="プラットフォームで絞り込み" id="platform-chips"></div>
+            <div class="chips" role="group" aria-label="セールの絞り込み" id="sale-chips" hidden></div>
+            <button type="button" class="chip" id="unclaimed-only" aria-pressed="false">
+              <span class="ms chip-check" aria-hidden="true">check</span><span>未受け取りのみ</span>
             </button>
-          </label>
+          </div>
           <label class="sort-select">
             <span class="ms" aria-hidden="true">sort</span>
             <span class="visually-hidden">並び順</span>
             <select id="sort-select" aria-label="並び順"></select>
           </label>
-        </div>
-        <div class="chips-row" id="chips-row">
-          <div class="chips" role="group" aria-label="プラットフォームで絞り込み" id="platform-chips">
-            <button type="button" class="chip" data-platform="all" aria-pressed="true">すべて</button>
-            <button type="button" class="chip" data-platform="Epic Games Store" aria-pressed="false">Epic</button>
-            <button type="button" class="chip" data-platform="Steam" aria-pressed="false">Steam</button>
-            <button type="button" class="chip" data-platform="Amazon Luna" aria-pressed="false">Amazon Luna</button>
-            <button type="button" class="chip" data-platform="GOG" aria-pressed="false">GOG</button>
-          </div>
-          <div class="chips" role="group" aria-label="ストアで絞り込み" id="sale-store-chips" hidden></div>
-          <button type="button" class="chip" id="unclaimed-only" aria-pressed="false">
-            <span class="ms chip-check" aria-hidden="true">check</span>未受け取りのみ
-          </button>
         </div>
       </div>
 
@@ -204,11 +189,29 @@
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
   <div class="drawer-head">
-    <h2 id="drawer-title">設定</h2>
+    <h2 id="drawer-title">メニュー</h2>
     <button type="button" id="drawer-close" class="icon-btn" aria-label="設定を閉じる">
       <span class="ms" aria-hidden="true">close</span>
     </button>
   </div>
+
+  <section aria-labelledby="redeem-heading">
+    <h3 id="redeem-heading"><span class="ms" aria-hidden="true">redeem</span>コード引き換え・受け取りページ</h3>
+    <ul class="redeem-list">
+      <li><a href="https://store.epicgames.com/ja/redeem" target="_blank" rel="noopener noreferrer">
+        <span class="store-dot" data-store="Epic Games Store" aria-hidden="true"></span>Epic Games Store
+        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
+      <li><a href="https://store.steampowered.com/account/registerkey" target="_blank" rel="noopener noreferrer">
+        <span class="store-dot" data-store="Steam" aria-hidden="true"></span>Steam
+        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
+      <li><a href="https://www.gog.com/redeem" target="_blank" rel="noopener noreferrer">
+        <span class="store-dot" data-store="GOG" aria-hidden="true"></span>GOG
+        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
+      <li><a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">
+        <span class="store-dot" data-store="Amazon Luna" aria-hidden="true"></span>Amazon Luna / Prime Gaming
+        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
+    </ul>
+  </section>
 
   <section aria-labelledby="theme-color-heading">
     <h3 id="theme-color-heading"><span class="ms" aria-hidden="true">palette</span>テーマカラー</h3>
@@ -229,24 +232,6 @@
         <span class="ms" aria-hidden="true">dark_mode</span>ダーク
       </button>
     </div>
-  </section>
-
-  <section aria-labelledby="redeem-heading">
-    <h3 id="redeem-heading"><span class="ms" aria-hidden="true">redeem</span>コード引き換え</h3>
-    <ul class="redeem-list">
-      <li><a href="https://store.epicgames.com/ja/redeem" target="_blank" rel="noopener noreferrer">
-        <span class="store-dot" data-store="Epic Games Store" aria-hidden="true"></span>Epic Games Store
-        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
-      <li><a href="https://store.steampowered.com/account/registerkey" target="_blank" rel="noopener noreferrer">
-        <span class="store-dot" data-store="Steam" aria-hidden="true"></span>Steam
-        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
-      <li><a href="https://www.gog.com/redeem" target="_blank" rel="noopener noreferrer">
-        <span class="store-dot" data-store="GOG" aria-hidden="true"></span>GOG
-        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
-      <li><a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">
-        <span class="store-dot" data-store="Amazon Luna" aria-hidden="true"></span>Amazon Luna / Prime Gaming
-        <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
-    </ul>
   </section>
 
   <section aria-labelledby="install-heading" id="install-section" hidden>

@@ -8,7 +8,7 @@
  * (e.g. https://reindex-ot.github.io/free-games/).
  */
 
-const CACHE_NAME = "free-games-shell-v4";
+const CACHE_NAME = "free-games-shell-v5";
 const FONT_CACHE_NAME = "free-games-fonts-v1";
 const SHELL_FILES = [
   ".",
@@ -72,19 +72,16 @@ self.addEventListener("fetch", (event) => {
   // Only handle same-origin GET requests (the app shell) beyond fonts.
   if (url.origin !== self.location.origin) return;
 
+  // Network-first so a new deploy shows immediately; cache is the offline fallback.
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-      const network = fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      // Stale-while-revalidate for the shell; navigation falls back to cache offline.
-      return cached || network;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
