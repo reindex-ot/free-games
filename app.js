@@ -708,7 +708,7 @@ function renderStats() {
     const soon = unclaimed.filter(g => g.endDate && g.endDate.getTime() - Date.now() < 86400000).length;
     tiles = [
       ["inbox", "未受け取り", unclaimed.length, ""],
-      ["alarm", state.category === "going-paid" ? "有料化間近" : "未受け取り・期限間近", soon, soon ? "urgent" : ""],
+      ["alarm", state.category === "going-paid" ? "有料化間近" : "期限間近", soon, soon ? "urgent" : ""],
       ["check_circle", "受け取り済み", items.length - unclaimed.length, ""],
     ];
   }
@@ -789,7 +789,9 @@ function renderBulkBar() {
   const targets = visible.filter((g) => !isClaimed(g));
   bar.hidden = state.category === "sales" || targets.length < 2;
   $("#bulk-claim-label").textContent =
-    `表示中の未受け取り${targets.length}件をまとめて済みにする`;
+    `未受け取り${targets.length}件をまとめて済みにする`;
+  $("#bulk-claim-btn").setAttribute("aria-label",
+    `表示中の未受け取り${targets.length}件をまとめて受け取り済みにする`);
 }
 
 function renderGiveaways() {
@@ -879,6 +881,32 @@ function makeChip(label, pressed, onClick, opts = {}) {
   chip.addEventListener("click", onClick);
   return chip;
 }
+/* Keep the selected chip visible and fade whichever edge can scroll. */
+function syncChipsRow() {
+  const row = $("#chips-row");
+  const updateFade = () => {
+    const max = row.scrollWidth - row.clientWidth;
+    row.classList.toggle("fade-left", row.scrollLeft > 4);
+    row.classList.toggle("fade-right", row.scrollLeft < max - 4);
+  };
+  if (!row.dataset.fadeBound) {
+    row.dataset.fadeBound = "1";
+    row.addEventListener("scroll", updateFade, { passive: true });
+    window.addEventListener("resize", updateFade);
+  }
+  requestAnimationFrame(() => {
+    const selected = row.querySelector('.chip[aria-pressed="true"]:not([hidden])');
+    if (selected) {
+      const left = selected.offsetLeft - row.offsetLeft;
+      const right = left + selected.offsetWidth;
+      if (left < row.scrollLeft) row.scrollTo({ left: Math.max(0, left - 4), behavior: "smooth" });
+      else if (right > row.scrollLeft + row.clientWidth) {
+        row.scrollTo({ left: right - row.clientWidth + 4, behavior: "smooth" });
+      }
+    }
+    updateFade();
+  });
+}
 function renderPlatformChips() {
   const wrap = $("#platform-chips"); wrap.replaceChildren();
   const items = categoryItems();
@@ -886,12 +914,14 @@ function renderPlatformChips() {
   for (const g of items) if (!isClaimed(g)) counts[g.platform] = (counts[g.platform] || 0) + 1;
   const platforms = ["all", "Epic Games Store", "Steam", "Amazon Luna", "GOG"];
   for (const platform of platforms) {
-    const label = platform === "all" ? "すべて" : platform;
+    const label = platform === "all" ? "すべて"
+      : platform === "Epic Games Store" ? "Epic" : platform;
     const count = platform === "all" ? unclaimedCount(items) : (counts[platform] || 0);
     wrap.append(makeChip(label, state.platform === platform, () => {
       state.platform = platform; renderPlatformChips(); renderGiveaways();
     }, { store: platform === "all" ? null : platform, count }));
   }
+  syncChipsRow();
 }
 function renderSaleStoreChips() {
   const wrap = $("#sale-chips"); wrap.replaceChildren();
@@ -910,6 +940,7 @@ function renderSaleStoreChips() {
       state.saleStore = store; renderSaleStoreChips(); renderSales();
     }, { store: store === "all" ? null : store, count }));
   }
+  syncChipsRow();
 }
 function renderUpdated() {
   const text = state.updatedAt
@@ -1184,6 +1215,9 @@ function renderSortOptions() {
     select.append(new Option(label, value));
   }
   select.value = kind === "sales" ? state.salesSort : state.freeSort;
+  const current = SORT_OPTIONS[kind].find(([v]) => v === select.value);
+  select.setAttribute("aria-label", `並び順: ${current ? current[1] : ""}`);
+  select.title = `並び順: ${current ? current[1] : ""}`;
 }
 
 function setCategory(category) {
@@ -1251,6 +1285,7 @@ $("#sort-select").addEventListener("change", (e) => {
     state.freeSort = e.target.value;
     renderGiveaways();
   }
+  renderSortOptions();
 });
 $("#refresh-btn").addEventListener("click", refresh);
 

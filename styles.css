@@ -1371,3 +1371,53 @@ footer { color: var(--md-sys-color-on-surface-variant); font-size: 0.875rem; mar
 @keyframes badge-pop { 0%{transform:scale(.6);} 60%{transform:scale(1.25);} 100%{transform:scale(1);} }
 .drawer { border-radius:0 16px 16px 0; }
 .redeem-list a { min-height:56px; }
+
+/* Bulk claim: one line at any count, full-width tonal pill */
+.bulk-bar { justify-content: stretch; }
+#bulk-claim-btn {
+  width: 100%; white-space: nowrap;
+  font-size: clamp(0.8125rem, 4vw, 0.9375rem); font-weight: 700;
+  padding: 0 16px;
+}
+#bulk-claim-btn .ms { flex: none; }
+
+/* Compact sort: icon button at the end of the chips row; the native
+   select stays on top (transparent) so tapping opens the OS picker. */
+.sort-select {
+  position: relative; flex: none;
+  width: 48px; height: 48px; padding: 0;
+  justify-content: center;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.sort-select .ms { font-size: 22px; pointer-events: none; }
+.sort-select select {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  max-width: none; opacity: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+}
+
+/* Chips: tighter padding so several stores are visible at once */
+.chip { padding: 0 13px; gap: 5px; }
+.chips-row { mask-image: none; -webkit-mask-image: none; }
+.chips-row.fade-right {
+  mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+}
+.chips-row.fade-left {
+  mask-image: linear-gradient(to right, transparent, black 32px);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 32px);
+}
+.chips-row.fade-left.fade-right {
+  mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
+}
+
+/* Stat tiles: labels must fit on phone widths (no truncation) */
+.stat-tiles { gap: 8px; }
+.stat-tile { padding: 12px 10px; }
+.stat-label {
+  gap: 4px; overflow: visible; text-overflow: clip;
+  font-size: clamp(0.6875rem, 3.4vw, 0.8125rem);
+}
+.stat-label .ms { font-size: 16px; flex: none; }
