@@ -8,7 +8,7 @@
  * (e.g. https://reindex-ot.github.io/free-games/).
  */
 
-const CACHE_NAME = "free-games-shell-v10";
+const CACHE_NAME = "free-games-shell-v11";
 const FONT_CACHE_NAME = "free-games-fonts-v1";
 const SHELL_FILES = [
   ".",

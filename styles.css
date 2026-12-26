@@ -1478,3 +1478,49 @@ footer { color: var(--md-sys-color-on-surface-variant); font-size: 0.875rem; mar
 }
 .segmented button { min-height: 44px; font-size: 0.875rem; }
 .segmented button .ms { font-size: 18px; }
+
+/* ---------- icon & design brush-up (2026-12-26) ----------
+   Icons: meaning-matched Material Symbols, Outlined by default and
+   Filled only for selected/claimed/rating states. Inline icons 18px,
+   standalone 24px. Tap targets 48dp, pill-shaped focus rings. */
+.ms.filled { --ms-fill: 1; }
+.badge .ms { font-size: 16px; }
+.btn .ms, .deadline .ms, .remain-pill .ms { font-size: 18px; }
+.chip .chip-check { font-size: 18px; }
+.group-heading .ms { font-size: 20px; color: var(--md-sys-color-primary); }
+.stat-label .ms { color: var(--md-sys-color-primary); }
+.stat-tile.urgent .stat-label .ms { color: inherit; }
+.drawer h3 .ms { font-size: 20px; }
+.segmented button { min-height: 48px; }
+.segmented button .ms { font-size: 20px; }
+.icon-btn.small { width: 48px; height: 48px; }
+.search-bar { padding-right: 4px; }
+.toast-action { min-height: 48px; }
+.toast .ms { font-size: 22px; }
+.toast-action .ms { font-size: 18px; }
+.chip:focus-visible, .btn:focus-visible, .nav-item:focus-visible,
+.segmented button:focus-visible, .swatch:focus-visible,
+.redeem-list a:focus-visible, .toast-action:focus-visible {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--md-shape-corner-full);
+}
+.redeem-list a:focus-visible { border-radius: var(--md-shape-corner-medium); }
+.nav { box-shadow: 0 -1px 0 color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent); }
+@media (min-width: 760px) {
+  .nav { box-shadow: 1px 0 0 color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent); }
+}
+.app-bar { box-shadow: 0 1px 0 color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent); }
+.toolbar { box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+main section h2 { letter-spacing: 0.01em; }
+.note a { text-underline-offset: 3px; }
+.empty-state .ms {
+  font-size: 40px; padding: 16px; border-radius: 50%;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.card .actions .btn { flex: 1 1 auto; }
+@media (max-width: 519px) {
+  .sale-row .thumb-wrap { width: 112px; }
+  .sale-row .card-body { padding: 12px; }
+}

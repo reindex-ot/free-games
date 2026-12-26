@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_off,dark_mode,done_all,event,grid_view,inbox,install_mobile,light_mode,menu,open_in_new,paid,palette,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,storefront,undo" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_off,contrast,database,dark_mode,done_all,event,grid_view,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,undo" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -220,7 +220,7 @@
   </section>
 
   <section aria-labelledby="mode-heading">
-    <h3 id="mode-heading"><span class="ms" aria-hidden="true">dark_mode</span>表示モード</h3>
+    <h3 id="mode-heading"><span class="ms" aria-hidden="true">contrast</span>表示モード</h3>
     <div class="segmented" role="group" aria-label="表示モードを選択" id="mode-segmented">
       <button type="button" data-mode-pref="light" aria-pressed="false">
         <span class="ms" aria-hidden="true">light_mode</span>ライト
@@ -237,13 +237,13 @@
   <section aria-labelledby="install-heading" id="install-section" hidden>
     <h3 id="install-heading"><span class="ms" aria-hidden="true">install_mobile</span>ホーム画面に追加</h3>
     <button type="button" class="btn tonal" id="install-btn">
-      <span class="ms" aria-hidden="true">install_mobile</span>アプリとしてインストール
+      <span class="ms" aria-hidden="true">add_to_home_screen</span>アプリとしてインストール
     </button>
     <p class="drawer-note">ホーム画面のアイコンから、アプリのように全画面で開けます。</p>
   </section>
 
   <section aria-labelledby="sources-heading">
-    <h3 id="sources-heading"><span class="ms" aria-hidden="true">cloud_off</span>データ取得元</h3>
+    <h3 id="sources-heading"><span class="ms" aria-hidden="true">database</span>データ取得元</h3>
     <p class="drawer-note">CheapShark / GamerPower / gg.deals・Steam開発者告知の報道（rss2json経由）。
       Amazon Lunaは公開APIがないためリンクのみです。受け取り済みマークとテーマ設定はこの端末のlocalStorageに保存されます。</p>
     <p class="drawer-note" id="drawer-updated"></p>

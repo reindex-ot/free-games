@@ -561,7 +561,7 @@ function renderFreeList(container, allItems, emptyText) {
   visibleFree[container.id] = items;
   if (items.length === 0) {
     container.append(emptyState(
-      query ? "search_off" : "inbox",
+      query ? "search_off" : "card_giftcard",
       state.platform === "Amazon Luna"
         ? "Amazon Lunaの配布はこのページでは取得できません。Prime Gamingのリンクから確認してください。"
         : query
@@ -581,7 +581,7 @@ function renderFreeList(container, allItems, emptyText) {
         groupShown = group;
         const heading = el("h3", "group-heading");
         heading.append(
-          icon(claimed ? "check_circle" : "inbox"),
+          icon(claimed ? "check_circle" : "card_giftcard"),
           document.createTextNode(claimed ? "受け取り済み" : "未受け取り"),
           el("span", "group-count", `${claimed ? claimedItems.length : unclaimedItems.length}件`));
         container.append(heading);
@@ -619,7 +619,7 @@ function renderFreeList(container, allItems, emptyText) {
     remain.append(icon(isUrgent(g) && !claimed ? "alarm" : "schedule"), document.createTextNode(remainingText(g)));
     body.append(remain);
     const deadline = el("p", "deadline");
-    deadline.append(icon("schedule"),
+    deadline.append(icon("event"),
       document.createTextNode(goingPaid ? formatGoingPaidDate(g) : formatDeadline(g.endDate)));
     body.append(deadline);
 
@@ -699,15 +699,15 @@ function renderStats() {
   if (state.category === "sales") {
     tiles = [
       ["sell", "セール中", state.sales.length, ""],
-      ["paid", "90%以上オフ", state.sales.filter(s => s.savings >= 90).length, ""],
-      ["redeem", "$5以下", state.sales.filter(s => s.salePrice <= 5).length, ""],
+      ["percent", "90%以上オフ", state.sales.filter(s => s.savings >= 90).length, ""],
+      ["paid", "$5以下", state.sales.filter(s => s.salePrice <= 5).length, ""],
     ];
   } else {
     const items = categoryItems();
     const unclaimed = items.filter(g => !isClaimed(g));
     const soon = unclaimed.filter(g => g.endDate && g.endDate.getTime() - Date.now() < 86400000).length;
     tiles = [
-      ["inbox", "未受け取り", unclaimed.length, ""],
+      ["card_giftcard", "未受け取り", unclaimed.length, ""],
       ["alarm", state.category === "going-paid" ? "有料化間近" : "期限間近", soon, soon ? "urgent" : ""],
       ["check_circle", "受け取り済み", items.length - unclaimed.length, ""],
     ];
@@ -746,7 +746,7 @@ function renderHero() {
   kind.append(icon(next.kind === "going-paid" ? "price_change" : "redeem"), document.createTextNode(next.kind === "going-paid" ? "有料化予定" : "無料配布"));
   meta.append(kind, storeBadge(next.platform));
   inner.append(meta, el("h2", "hero-title", next.title));
-  const remain = el("p", "hero-remain"); remain.append(icon("alarm"), document.createTextNode(remainingText(next)));
+  const remain = el("p", "hero-remain"); remain.append(icon(isUrgent(next) ? "alarm" : "schedule"), document.createTextNode(remainingText(next)));
   inner.append(remain);
   inner.append(el("p", "hero-deadline", next.kind === "going-paid" ? formatGoingPaidDate(next) : formatDeadline(next.endDate)));
   const actions = el("div", "actions");
@@ -844,7 +844,8 @@ function renderSales() {
     meta.append(storeBadge(s.platform));
     if (s.steamRating) {
       const rating = el("span", "badge");
-      rating.append(icon("star"), document.createTextNode(`Steam評価 ${s.steamRating}%`));
+      const star = icon("star"); star.classList.add("filled");
+      rating.append(star, document.createTextNode(`Steam評価 ${s.steamRating}%`));
       meta.append(rating);
     }
     body.append(meta);
