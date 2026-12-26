@@ -17,6 +17,11 @@ const SHELL_FILES = [
   "app.js",
   "manifest.webmanifest",
   "icons/icon.svg",
+  "icons/icon-maskable.svg",
+];
+// PNG icons are cached best-effort: a missing one must not fail SW install
+// (the SVG icons above already satisfy installability on their own).
+const OPTIONAL_FILES = [
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
@@ -25,7 +30,8 @@ const SHELL_FILES = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_FILES))
+      .then((cache) => cache.addAll(SHELL_FILES)
+        .then(() => Promise.allSettled(OPTIONAL_FILES.map((f) => cache.add(f)))))
       .then(() => self.skipWaiting())
   );
 });
