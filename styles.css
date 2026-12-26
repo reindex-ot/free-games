@@ -531,13 +531,14 @@ footer { color: var(--md-sys-color-on-surface-variant); font-size: 0.875rem; mar
   display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
 }
 .swatch {
-  width: 48px; height: 48px; margin: 0 auto;
+  width: 48px; height: 48px; margin: 0 auto; padding: 0;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%;
   transition: transform 180ms var(--md-motion-spring);
 }
 .swatch:active { transform: scale(0.92); }
 .swatch .swatch-dot {
+  flex: none; aspect-ratio: 1;
   width: 38px; height: 38px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   color: #ffffff;
@@ -1459,12 +1460,16 @@ footer { color: var(--md-sys-color-on-surface-variant); font-size: 0.875rem; mar
 .redeem-list a { min-height: 48px; padding: 0 12px; gap: 12px; font-size: 0.9375rem; }
 .redeem-list .trailing { font-size: 18px; }
 .swatches {
-  grid-template-columns: repeat(6, 40px);
-  justify-content: space-between; gap: 8px 4px;
-  padding: 2px 4px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px 2px;
+  padding: 2px 0;
 }
-.swatch { width: 40px; height: 40px; margin: 0; }
-.swatch .swatch-dot { width: 32px; height: 32px; }
+/* padding: 0 matters: the UA button padding (1px 6px) shrank the dot
+   horizontally inside the flex button, turning the circle into an ellipse.
+   The button fills its grid column (tap target) while the dot stays a
+   fixed 32px circle, so narrow drawers cannot squash it either. */
+.swatch { width: 100%; height: 48px; margin: 0; padding: 0; }
+.swatch .swatch-dot { flex: none; aspect-ratio: 1; width: 32px; height: 32px; }
 .swatch .ms { font-size: 18px; }
 .swatch[aria-pressed="true"] { box-shadow: none; }
 .swatch[aria-pressed="true"] .swatch-dot {
