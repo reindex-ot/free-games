@@ -12,7 +12,7 @@ Epic Games Store / Steam / Amazon Luna / GOG の無料配布（開発側の独�
 
 ## Androidでホーム画面に追加する
 
-1. AndroidのChromeで公開URL（`https://reindex-ot.github.io/free-games/`）を開く
+1. AndroidのChromeで公開URL（`https://ユーザー名.github.io/`）を開く
 2. インストールの案内が出たら「インストール」を選ぶ。出ない場合は、右上のメニュー（︙）→「ホーム画面に追加」→「インストール」を選ぶ。ページ内のハンバーガーメニューにも、インストールできる状態のときだけ「アプリとしてインストール」ボタンが出ます
 3. ホーム画面のアイコンから、アプリのように全画面で開けます
 
