@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Free Games">
-<link rel="manifest" href="manifest.webmanifest?v=17">
+<link rel="manifest" href="manifest.webmanifest?v=18">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_off,contrast,database,dark_mode,done_all,event,home,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,undo" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_download,cloud_off,confirmation_number,contrast,dark_mode,done_all,event,home,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,undo" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -102,7 +102,7 @@
         <label class="search-bar">
           <span class="ms" aria-hidden="true">search</span>
           <span class="visually-hidden">タイトルで検索</span>
-          <input type="search" id="search-input" placeholder="タイトルで検索" autocomplete="off">
+          <input type="search" id="search-input" placeholder="タイトルで検索" autocomplete="off" enterkeyhint="search">
           <button type="button" id="search-clear" class="icon-btn small" aria-label="検索をクリア" hidden>
             <span class="ms" aria-hidden="true">close</span>
           </button>
@@ -165,7 +165,7 @@
         </div>
         <p class="note">現在無料で、有料化が告知された、または報道されたSteamタイトルです。有料化日と予定価格は、告知・報道にある場合のみ表示します。日付が分からないものは推測しません。
           ブラウザ版はSteamの現在価格を自動で確認できないため、受け取る前にストアで無料かどうか確認してください。
-          取得元: gg.deals freebiesとSteam開発者告知の報道（RSSをrss2json経由で取得）。
+          取得元：gg.deals freebiesとSteam開発者告知の報道（RSSをrss2json経由で取得）。
           <a href="https://gg.deals/news/freebies/" target="_blank" rel="noopener noreferrer">gg.dealsのfreebies一覧</a>でも確認できます。</p>
       </section>
 
@@ -199,7 +199,7 @@
   </div>
 
   <section aria-labelledby="redeem-heading">
-    <h3 id="redeem-heading"><span class="ms" aria-hidden="true">redeem</span>コード引き換え・受け取りページ</h3>
+    <h3 id="redeem-heading"><span class="ms" aria-hidden="true">confirmation_number</span>コード引き換え・受け取りページ</h3>
     <ul class="redeem-list">
       <li><a href="https://store.epicgames.com/ja/redeem" target="_blank" rel="noopener noreferrer">
         <span class="store-dot" data-store="Epic Games Store" aria-hidden="true"></span>Epic Games Store
@@ -246,7 +246,7 @@
   </section>
 
   <section aria-labelledby="sources-heading">
-    <h3 id="sources-heading"><span class="ms" aria-hidden="true">database</span>データ取得元</h3>
+    <h3 id="sources-heading"><span class="ms" aria-hidden="true">cloud_download</span>データ取得元</h3>
     <p class="drawer-note">CheapShark、GamerPower、gg.deals、Steam開発者告知の報道（rss2json経由）。
       Amazon Lunaは公開APIがないため、リンクのみです。受け取り済みの記録とテーマ設定は、この端末内に保存されます。</p>
     <p class="drawer-note" id="drawer-updated"></p>

@@ -71,9 +71,9 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* Material Symbols Rounded */
+/* Material Symbols Outlined (Filled only for selected/completed states) */
 .ms {
-  font-family: "Material Symbols Rounded";
+  font-family: "Material Symbols Outlined";
   font-weight: normal; font-style: normal;
   font-size: 24px; line-height: 1;
   letter-spacing: normal; text-transform: none;
@@ -81,7 +81,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   width: 1em; height: 1em; overflow: hidden;
   white-space: nowrap; word-wrap: normal; direction: ltr;
   -webkit-font-smoothing: antialiased;
-  font-variation-settings: "FILL" var(--ms-fill, 0), "wght" 500, "GRAD" 0, "opsz" 24;
+  font-variation-settings: "FILL" var(--ms-fill, 0), "wght" 400, "GRAD" 0, "opsz" 24;
   user-select: none; flex: none;
 }
 
@@ -1308,7 +1308,6 @@ footer { color: var(--md-sys-color-on-surface-variant); font-size: 0.875rem; mar
 }
 
 /* ---------- alignment with Muse page (2026-12-26) ---------- */
-.ms { font-family: "Material Symbols Outlined"; font-variation-settings: "FILL" var(--ms-fill, 0), "wght" 400, "GRAD" 0, "opsz" 24; }
 .refresh-btn { min-height:48px; padding:0 14px; display:inline-flex; align-items:center; gap:6px; border-radius:var(--md-shape-corner-full); color:var(--md-sys-color-primary); font-weight:500; }
 .refresh-btn:hover { background:color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
 .refresh-btn .ms { font-size:20px; }
@@ -1756,4 +1755,169 @@ main section h2 { font-weight: 700; }
 }
 @media (min-width: 760px) {
   .toolbar.is-stuck { margin: 0 -24px 8px; padding: 12px 36px; }
+}
+
+/* ---------- brush-up (2026-12-27, second pass) ----------
+   Icons: Material Symbols Outlined, Filled only for selected /
+   completed / urgent / rating states. Sizes: 24 standalone,
+   20 section & group headings, 18 inline with text, 16 in badges
+   and stat labels. Color roles follow the theme; store dots and
+   error roles stay the only exceptions. */
+
+/* Safe-area: standalone PWA under a notch / Dynamic Island */
+:root { --app-bar-height: calc(64px + env(safe-area-inset-top)); }
+.app-bar { padding-top: env(safe-area-inset-top); }
+.drawer { padding-top: calc(12px + env(safe-area-inset-top)); }
+
+/* Icon buttons & refresh: S40 painted shape inside the 48dp target,
+   matching .btn; press morphs the painted shape, not the target. */
+.icon-btn, .refresh-btn { position: relative; isolation: isolate; background: transparent; }
+.icon-btn::before, .refresh-btn::before {
+  content: ""; position: absolute; inset: 4px; z-index: -1;
+  border-radius: var(--md-shape-corner-full);
+  transition: background-color 200ms var(--motion-effects),
+    border-radius 350ms var(--motion-spatial-fast);
+}
+.refresh-btn::before { inset: 4px 0; }
+.icon-btn:hover, .refresh-btn:hover { background: transparent; }
+.icon-btn:hover::before {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent);
+}
+.refresh-btn:hover::before {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+.icon-btn:active::before, .refresh-btn:active::before { border-radius: 14px; }
+.icon-btn:active, .refresh-btn:active { border-radius: var(--md-shape-corner-full); }
+.toast .icon-btn:hover::before {
+  background: color-mix(in srgb, var(--md-sys-color-inverse-primary) 14%, transparent);
+}
+.icon-btn:focus-visible, .refresh-btn:focus-visible {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--md-shape-corner-full);
+}
+
+/* Sort: same S40 painted circle inside its 48dp target */
+.sort-select { background: transparent; }
+.sort-select::before {
+  content: ""; position: absolute; inset: 4px;
+  border-radius: var(--md-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  transition: border-radius 350ms var(--motion-spatial-fast);
+}
+.sort-select .ms { position: relative; z-index: 1; }
+.sort-select:active { border-radius: var(--md-shape-corner-full); }
+.sort-select:active::before { border-radius: 14px; }
+.sort-select:focus-within {
+  outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px;
+  border-radius: var(--md-shape-corner-full);
+}
+
+/* Search focus ring sits outside the bar (M3 focus indicator) */
+.search-bar:focus-within { outline-offset: 2px; }
+
+/* Pills and buttons never wrap their label mid-pill */
+.btn { white-space: nowrap; }
+.badge { white-space: nowrap; max-width: 100%; }
+.remain-pill { max-width: 100%; line-height: 1.35; }
+.chip-count { opacity: 1; }
+.hero-deadline { opacity: 1; }
+.hero-scrim {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.82) 0%,
+    rgb(0 0 0 / 0.48) 55%, rgb(0 0 0 / 0.14) 100%);
+}
+.hero-inner .btn:focus-visible {
+  outline-color: #ffffff;
+  box-shadow: 0 0 0 5px rgb(0 0 0 / 0.45);
+}
+
+/* Three actions on a card (store / announcement / claimed toggle):
+   the primary action takes its own row so no label wraps. */
+.card .actions:has(> :nth-child(3)) > :first-child { flex: 1 1 100%; }
+
+/* Claimed cards stay quiet without fading text below 4.5:1:
+   flat surface + outline, desaturated thumbnail, full-strength
+   text and buttons (the old whole-card opacity dropped the
+   deadline and button labels to about 3:1). */
+.card.claimed {
+  opacity: 1;
+  background: var(--md-sys-color-surface);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant);
+}
+.card.claimed:hover { background: var(--md-sys-color-surface-container-low); }
+.card.claimed h3 { color: var(--md-sys-color-on-surface-variant); }
+.card.claimed .thumb { filter: grayscale(0.85); opacity: 0.82; }
+
+/* Deadline / price lines: icon on the first text line */
+.deadline { align-items: flex-start; line-height: 1.45; }
+.deadline .ms { margin-top: 2px; }
+.worth { display: flex; align-items: center; gap: 6px; }
+.worth .ms { font-size: 18px; }
+.price { flex-wrap: wrap; row-gap: 4px; }
+
+/* Connected groups: the redeem list is vertical, so the large
+   corners belong on the outer top/bottom edges. In the sale
+   chips, each side of the divider starts a new connected group. */
+.redeem-list li:first-child a {
+  border-radius: var(--shape-outer) var(--shape-outer) var(--shape-inner) var(--shape-inner);
+}
+.redeem-list li:last-child a {
+  border-radius: var(--shape-inner) var(--shape-inner) var(--shape-outer) var(--shape-outer);
+}
+.chips .chip:has(+ .chips-divider)::before {
+  border-radius: var(--shape-chip-inner) 999px 999px var(--shape-chip-inner);
+}
+.chips .chips-divider + .chip::before {
+  border-radius: 999px var(--shape-chip-inner) var(--shape-chip-inner) 999px;
+}
+
+/* Section heading count pill centers on the heading text */
+main section h2 { align-items: center; }
+.nav-label { letter-spacing: 0.01em; }
+.stat-tile.urgent .stat-label .ms { --ms-fill: 1; }
+
+/* Very narrow phones: keep all three stat labels on one line */
+@media (max-width: 359px) {
+  .stat-tile { padding: 10px 6px; }
+  .stat-label { gap: 3px; }
+  .stat-label .ms { font-size: 14px; }
+}
+
+/* Category switch: fade-through (disabled under reduced motion
+   by the global rule above) */
+@keyframes panel-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.panel-enter { animation: panel-enter 320ms var(--motion-effects); }
+
+/* Wavy progress aligns with the content margin on wide screens */
+@media (min-width: 760px) { .wavy-progress { margin-inline: 24px; } }
+
+/* Text selection follows the theme */
+::selection {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+/* Higher contrast on request: secondary text and outlines step up */
+@media (prefers-contrast: more) {
+  :root {
+    --md-sys-color-on-surface-variant: var(--md-sys-color-on-surface);
+    --md-sys-color-outline: var(--md-sys-color-on-surface);
+    --md-sys-color-outline-variant: var(--md-sys-color-on-surface);
+  }
+}
+
+/* Forced colors: keep shapes and selection visible */
+@media (forced-colors: active) {
+  .btn::before, .chip::before, .icon-btn::before, .refresh-btn::before,
+  .sort-select::before { border: 1px solid CanvasText; }
+  .card, .stat-tile, .toolbar, .empty-state, .done-panel {
+    border: 1px solid CanvasText;
+  }
+  .nav-item[aria-current="page"] .nav-indicator { outline: 2px solid Highlight; }
+  .chip[aria-pressed="true"]::before,
+  .segmented button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .swatch[aria-pressed="true"] .swatch-dot { outline: 2px solid Highlight; }
 }

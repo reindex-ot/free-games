@@ -500,11 +500,11 @@ function formatDeadline(date) {
     day: "numeric",
     weekday: "short",
   });
-  return `受け取り期限: ${fmt.format(date)}まで`;
+  return `受け取り期限：${fmt.format(date)}まで`;
 }
 
 function formatGoingPaidDate(item) {
-  if (!item.endDate) return "有料化日: 告知・報道を確認";
+  if (!item.endDate) return "有料化日：告知・報道を確認";
   // Date-only announcement: show the announced calendar date as-is.
   const fmt = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "UTC",
@@ -512,7 +512,7 @@ function formatGoingPaidDate(item) {
     day: "numeric",
     weekday: "short",
   });
-  const label = `有料化予定日: ${fmt.format(item.endDate)}`;
+  const label = `有料化予定日：${fmt.format(item.endDate)}`;
   return item.endDate.getTime() < Date.now()
     ? `${label}（過ぎています。まだ無料の場合があるため、ストアで確認してください）`
     : label;
@@ -525,8 +525,8 @@ function el(tag, className, text) {
   return node;
 }
 
-function icon(name) {
-  const node = el("span", "ms", name);
+function icon(name, filled) {
+  const node = el("span", filled ? "ms filled" : "ms", name);
   node.setAttribute("aria-hidden", "true");
   return node;
 }
@@ -613,7 +613,7 @@ function renderFreeList(container, allItems, emptyText) {
         groupShown = group;
         const heading = el("h3", "group-heading");
         heading.append(
-          icon(claimed ? "check_circle" : "card_giftcard"),
+          icon(claimed ? "check_circle" : "card_giftcard", claimed),
           document.createTextNode(claimed ? "受け取り済み" : "未受け取り"),
           el("span", "group-count", `${claimed ? claimedItems.length : unclaimedItems.length}件`));
         container.append(heading);
@@ -628,7 +628,7 @@ function renderFreeList(container, allItems, emptyText) {
       img.alt = "";
       img.loading = "lazy";
       wrap.append(img);
-      if (claimed) { const cp = el("span", "claimed-pill"); cp.append(icon("check_circle"), document.createTextNode("受け取り済み")); wrap.append(cp); }
+      if (claimed) { const cp = el("span", "claimed-pill"); cp.append(icon("check_circle", true), document.createTextNode("受け取り済み")); wrap.append(cp); }
       card.append(wrap);
     }
     const body = el("div", "card-body");
@@ -642,13 +642,17 @@ function renderFreeList(container, allItems, emptyText) {
     body.append(meta);
 
     if (goingPaid && g.plannedPrice) {
-      body.append(el("p", "worth", `有料化後の予定価格 ${g.plannedPrice}`));
+      const worth = el("p", "worth");
+      worth.append(icon("paid"), document.createTextNode(`有料化後の予定価格：${g.plannedPrice}`));
+      body.append(worth);
     } else if (g.worth) {
-      body.append(el("p", "worth", `通常価格 ${g.worth}`));
+      const worth = el("p", "worth");
+      worth.append(icon("paid"), document.createTextNode(`通常価格：${g.worth}`));
+      body.append(worth);
     }
 
     const remain = el("p", `remain-pill${claimed ? " claimed" : isUrgent(g) ? " urgent" : ""}`);
-    remain.append(icon(isUrgent(g) && !claimed ? "alarm" : "schedule"), document.createTextNode(remainingText(g)));
+    remain.append(icon(isUrgent(g) && !claimed ? "alarm" : "schedule", isUrgent(g) && !claimed), document.createTextNode(remainingText(g)));
     body.append(remain);
     const deadline = el("p", "deadline");
     deadline.append(icon("event"),
@@ -715,6 +719,12 @@ function setBadge(id, count, label) {
   badge.hidden = count === 0;
   badge.textContent = count > 99 ? "99+" : String(count);
   badge.setAttribute("aria-label", label || `未受け取り${count}件`);
+  const navItem = badge.closest(".nav-item");
+  if (navItem) {
+    const name = navItem.querySelector(".nav-label").textContent;
+    navItem.setAttribute("aria-label",
+      count ? `${name}、${label || `未受け取り${count}件`}` : name);
+  }
   if (prev !== badge.textContent && count > 0) {
     badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop");
   }
@@ -762,12 +772,12 @@ function renderHero() {
   if (!next) {
     hero.className = "hero done-panel";
     const box = el("div", "done-inner");
-    box.append(icon("check_circle"), el("p", "done-title", items.length ? "すべて受け取り済みです" : "現在表示できる無料ゲームはありません"));
+    box.append(icon("check_circle", true), el("p", "done-title", items.length ? "すべて受け取り済みです" : "現在表示できる無料ゲームはありません"));
     if (items.length) {
       const future = items.filter(g => g.endDate && g.endDate.getTime() > Date.now()).sort((x,y)=>x.endDate-y.endDate)[0];
       if (future) box.append(el("p", "done-next", future.kind === "going-paid"
         ? `次は${future.title}・${formatGoingPaidDate(future)}`
-        : `次は${future.title}・${formatDeadline(future.endDate).replace("受け取り期限: ", "")}`));
+        : `次は${future.title}・${formatDeadline(future.endDate).replace("受け取り期限：", "")}`));
     }
     hero.append(box); return;
   }
@@ -780,7 +790,7 @@ function renderHero() {
   kind.append(icon(next.kind === "going-paid" ? "price_change" : "redeem"), document.createTextNode(next.kind === "going-paid" ? "有料化予定" : "無料配布"));
   meta.append(kind, storeBadge(next.platform));
   inner.append(meta, el("h2", "hero-title", next.title));
-  const remain = el("p", "hero-remain"); remain.append(icon(isUrgent(next) ? "alarm" : "schedule"), document.createTextNode(remainingText(next)));
+  const remain = el("p", "hero-remain"); remain.append(icon(isUrgent(next) ? "alarm" : "schedule", isUrgent(next)), document.createTextNode(remainingText(next)));
   inner.append(remain);
   inner.append(el("p", "hero-deadline", next.kind === "going-paid" ? formatGoingPaidDate(next) : formatDeadline(next.endDate)));
   const actions = el("div", "actions");
@@ -788,10 +798,10 @@ function renderHero() {
   link.href = next.url; link.target = "_blank"; link.rel = "noopener noreferrer";
   actions.append(link);
   if (next.kind === "going-paid" && next.announcementUrl) {
-    const ann = el("a", "btn hero-outline"); ann.append(icon("campaign"), document.createTextNode("告知"));
+    const ann = el("a", "btn hero-outline btn-m"); ann.append(icon("campaign"), document.createTextNode("告知"));
     ann.href = next.announcementUrl; ann.target = "_blank"; ann.rel = "noopener noreferrer"; actions.append(ann);
   }
-  const toggle = el("button", "btn hero-outline"); toggle.type = "button";
+  const toggle = el("button", "btn hero-outline btn-m"); toggle.type = "button";
   toggle.append(icon("check"), document.createTextNode("受け取り済みにする"));
   toggle.addEventListener("click", () => { setClaimed(next, true); renderAll(); });
   actions.append(toggle);
@@ -884,7 +894,8 @@ function renderSales() {
     }
     body.append(meta);
     const price = el("p", "price");
-    const off = el("span", `badge discount${s.savings >= 90 ? " hot" : ""}`, `-${s.savings}%`);
+    const off = el("span", `badge discount${s.savings >= 90 ? " hot" : ""}`);
+    off.append(icon("percent"), document.createTextNode(`-${s.savings}%`));
     price.append(
       el("span", "now", `$${s.salePrice.toFixed(2)}`),
       el("span", "was", `$${s.normalPrice.toFixed(2)}`),
@@ -916,6 +927,9 @@ function makeChip(label, pressed, onClick, opts = {}) {
   chip.addEventListener("click", onClick);
   return chip;
 }
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 /* Keep the selected chip visible and fade whichever edge can scroll. */
 function syncChipsRow() {
   const row = $("#chips-row");
@@ -934,9 +948,9 @@ function syncChipsRow() {
     if (selected) {
       const left = selected.offsetLeft - row.offsetLeft;
       const right = left + selected.offsetWidth;
-      if (left < row.scrollLeft) row.scrollTo({ left: Math.max(0, left - 4), behavior: "smooth" });
+      if (left < row.scrollLeft) row.scrollTo({ left: Math.max(0, left - 4), behavior: reducedMotion() ? "auto" : "smooth" });
       else if (right > row.scrollLeft + row.clientWidth) {
-        row.scrollTo({ left: right - row.clientWidth + 4, behavior: "smooth" });
+        row.scrollTo({ left: right - row.clientWidth + 4, behavior: reducedMotion() ? "auto" : "smooth" });
       }
     }
     updateFade();
@@ -979,7 +993,7 @@ function renderSaleStoreChips() {
 }
 function renderUpdated() {
   const text = state.updatedAt
-    ? `最終更新: ${new Intl.DateTimeFormat("ja-JP", {
+    ? `最終更新：${new Intl.DateTimeFormat("ja-JP", {
         timeZone: "Asia/Tokyo", month: "numeric", day: "numeric",
         hour: "2-digit", minute: "2-digit",
       }).format(state.updatedAt)}`
@@ -1137,7 +1151,7 @@ function applyTheme() {
   document.querySelectorAll("#mode-segmented button").forEach((btn) =>
     btn.setAttribute("aria-pressed", String(btn.dataset.modePref === theme.mode)));
   const entry = THEME_COLORS.find(([key]) => key === theme.color);
-  $("#theme-color-name").textContent = entry ? `選択中: ${entry[1]}` : "";
+  $("#theme-color-name").textContent = entry ? `選択中：${entry[1]}` : "";
   // Keep the browser chrome in step with the surface color.
   const surface = getComputedStyle(root)
     .getPropertyValue("--md-sys-color-surface-container").trim();
@@ -1154,7 +1168,7 @@ function renderSwatches() {
     btn.type = "button";
     btn.dataset.color = key;
     btn.setAttribute("aria-pressed", String(theme.color === key));
-    btn.setAttribute("aria-label", `テーマカラー: ${label}`);
+    btn.setAttribute("aria-label", `テーマカラー：${label}`);
     const dot = el("span", "swatch-dot");
     dot.style.background = hex;
     dot.append(icon("check"));
@@ -1253,11 +1267,12 @@ function renderSortOptions() {
   }
   select.value = kind === "sales" ? state.salesSort : state.freeSort;
   const current = SORT_OPTIONS[kind].find(([v]) => v === select.value);
-  select.setAttribute("aria-label", `並び順: ${current ? current[1] : ""}`);
-  select.title = `並び順: ${current ? current[1] : ""}`;
+  select.setAttribute("aria-label", `並び順：${current ? current[1] : ""}`);
+  select.title = `並び順：${current ? current[1] : ""}`;
 }
 
 function setCategory(category) {
+  const changed = state.category !== category;
   state.category = category;
   document.querySelectorAll("#category-nav .nav-item").forEach((item) => {
     if (item.dataset.category === category) item.setAttribute("aria-current", "page");
@@ -1278,6 +1293,14 @@ function setCategory(category) {
   renderSortOptions();
   renderBulkBar();
   renderStats();
+  if (changed && !reducedMotion()) {
+    const panel = document.getElementById(`panel-${category}`);
+    panel.classList.remove("panel-enter");
+    void panel.offsetWidth;
+    panel.classList.add("panel-enter");
+    panel.addEventListener("animationend",
+      () => panel.classList.remove("panel-enter"), { once: true });
+  }
 }
 document.querySelectorAll("#category-nav .nav-item").forEach((item) => {
   item.addEventListener("click", () => setCategory(item.dataset.category));
@@ -1332,8 +1355,7 @@ $("#refresh-btn").addEventListener("click", refresh);
   let ticking = false;
   const syncToolbarDock = () => {
     ticking = false;
-    const appBarH = parseFloat(getComputedStyle(document.documentElement)
-      .getPropertyValue("--app-bar-height")) || 64;
+    const appBarH = document.querySelector(".app-bar").offsetHeight || 64;
     toolbar.classList.toggle("is-stuck",
       toolbar.getBoundingClientRect().top <= appBarH + 0.5);
   };
