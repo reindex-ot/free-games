@@ -921,6 +921,15 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+/* The sale count is reference information, not an unclaimed reminder. */
+.nav-badge.muted {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,
+    var(--md-sys-color-on-surface-variant) 45%,
+    var(--md-sys-color-surface-container-highest));
+}
+
 @media (min-width: 760px) {
   .nav {
     top: 0;
@@ -1218,7 +1227,7 @@ main {
 .hero-remain {
   margin: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   font-size: 1.125rem;
   font-weight: 600;
@@ -1360,20 +1369,20 @@ main {
 .chips-row::-webkit-scrollbar { display: none; }
 
 .chips-row.fade-right {
-  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
-  -webkit-mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
 }
 
 .chips-row.fade-left {
-  mask-image: linear-gradient(to right, transparent, black 16px);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 16px);
+  mask-image: linear-gradient(to right, transparent, black 24px);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 24px);
 }
 
 .chips-row.fade-left.fade-right {
   mask-image: linear-gradient(to right,
-    transparent, black 16px, black calc(100% - 16px), transparent);
+    transparent, black 24px, black calc(100% - 24px), transparent);
   -webkit-mask-image: linear-gradient(to right,
-    transparent, black 16px, black calc(100% - 16px), transparent);
+    transparent, black 24px, black calc(100% - 24px), transparent);
 }
 
 .chips { display: contents; }
@@ -1384,7 +1393,7 @@ main {
   isolation: isolate;
   flex: none;
   min-height: 48px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
@@ -1431,14 +1440,6 @@ main {
 
 .chip .chip-check { font-size: 18px; display: none; }
 .chip[aria-pressed="true"] .chip-check { display: inline-flex; --ms-fill: 1; }
-
-.chip-count {
-  padding-left: var(--space-2);
-  border-left: 1px solid
-    color-mix(in srgb, currentColor 28%, transparent);
-  font-size: var(--type-support);
-  font-variant-numeric: tabular-nums;
-}
 
 .chips-divider {
   flex: none;
@@ -1688,7 +1689,7 @@ footer p { margin: 0; }
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: 6px;
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.875rem;
   line-height: 1.5;
@@ -1699,13 +1700,23 @@ footer p { margin: 0; }
   min-width: 0;
   color: var(--md-sys-color-on-surface);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  line-break: strict;
 }
-.schedule-date { flex: none; }
+/* Phrases wrap as units so no single character is left on its own line. */
+.schedule-part {
+  display: inline-block;
+  white-space: nowrap;
+}
+.schedule-date {
+  margin-left: 0.2em;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 500;
+}
 
 .schedule.urgent,
 .schedule.urgent .schedule-main,
-.schedule.urgent .meta-separator {
+.schedule.urgent .schedule-date {
   color: var(--md-sys-color-error);
 }
 
@@ -2433,7 +2444,6 @@ footer p { margin: 0; }
   #last-updated { display: none; }
   .chips-row { gap: 4px; }
   .chip { padding-inline: 10px; gap: 6px; }
-  .chip-count { display: none; }
   .card .actions .btn { padding-inline: 10px; gap: 6px; font-size: 0.8125rem; }
   .card .actions .btn.primary-action .ms { display: none; }
   .card .actions .btn.claim-toggle { padding-inline: 10px; }

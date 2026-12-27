@@ -718,14 +718,19 @@ function renderFreeList(container, allItems, emptyText) {
     const urgent = isUrgent(g) && !claimed;
     const scheduleIcon = goingPaid && !g.endDate
       ? "price_change" : urgent ? "alarm" : "schedule";
-    schedule.append(icon(scheduleIcon, urgent),
-      el("span", "schedule-main", remainingText(g)));
-    // Past or unknown dates are already stated in full by remainingText;
-    // only a future date gets the separator + calendar date.
-    if (g.endDate && g.endDate.getTime() > Date.now()) {
-      schedule.append(metaSeparator(), el("span", "schedule-date",
-        goingPaid ? formatCalendarDate(g.endDate, "UTC") : formatDeadline(g.endDate)));
+    const scheduleText = el("span", "schedule-main");
+    for (const part of remainingTextParts(g)) {
+      scheduleText.append(el("span", "schedule-part", part));
     }
+    // Past or unknown dates are already stated in full by remainingTextParts;
+    // only a future date gets the separator + calendar date. The separator
+    // stays inside the date part so it never ends a line on its own.
+    if (g.endDate && g.endDate.getTime() > Date.now()) {
+      const date = goingPaid
+        ? formatCalendarDate(g.endDate, "UTC") : formatDeadline(g.endDate);
+      scheduleText.append(el("span", "schedule-part schedule-date", `・ ${date}`));
+    }
+    schedule.append(icon(scheduleIcon, urgent), scheduleText);
     body.append(schedule);
 
     if (goingPaid && g.plannedPrice) {
@@ -815,6 +820,20 @@ function remainingText(item) {
   else if (hours >= 1) core = minutes ? `あと${hours}時間${minutes}分` : `あと${hours}時間`;
   else core = `あと${minutes}分`;
   return item.kind === "going-paid" ? `${core}で有料化予定` : core;
+}
+/* Split the schedule sentence into phrases that wrap as units, so a single
+   trailing character never drops onto its own line. */
+function remainingTextParts(item) {
+  if (item.endDate && item.endDate.getTime() <= Date.now()) {
+    const date = item.kind === "going-paid"
+      ? formatCalendarDate(item.endDate, "UTC")
+      : formatCalendarDate(item.endDate, "Asia/Tokyo");
+    const subject = item.kind === "going-paid" ? "有料化予定日" : "受け取り期限";
+    return [`${subject}（${date}）を`, "過ぎています"];
+  }
+  const text = remainingText(item);
+  const goingPaid = text.match(/^(あと.+で)(有料化予定)$/);
+  return goingPaid ? [goingPaid[1], goingPaid[2]] : [text];
 }
 function unclaimedCount(items) {
   return items.filter((g) => !isClaimed(g)).length;
@@ -906,8 +925,12 @@ function renderHero() {
   inner.append(el("p", "hero-kicker", "期限が最も近い未受け取り"), meta,
     el("h2", "hero-title", next.title));
   const remain = el("p", "hero-remain");
+  const remainText = el("span", "hero-remain-text");
+  for (const part of remainingTextParts(next)) {
+    remainText.append(el("span", "schedule-part", part));
+  }
   remain.append(icon(isUrgent(next) ? "alarm" : "schedule", isUrgent(next)),
-    document.createTextNode(remainingText(next)));
+    remainText);
   inner.append(remain);
   if (next.endDate && next.endDate.getTime() > Date.now()) {
     inner.append(el("p", "hero-deadline",
@@ -1042,11 +1065,8 @@ function makeChip(label, pressed, onClick, opts = {}) {
   const check = icon("check"); check.classList.add("chip-check"); chip.append(check);
   if (opts.store) { const dot = el("span", "store-dot"); dot.dataset.store = opts.store; dot.setAttribute("aria-hidden", "true"); chip.append(dot); }
   chip.append(el("span", null, label));
-  if (opts.count != null) {
-    const count = el("span", "chip-count", String(opts.count));
-    count.hidden = opts.count === 0;
-    chip.append(count);
-  }
+  // Counts stay in the aria-label only; the visible count is already shown
+  // by the navigation badges and the summary statistics.
   if (opts.key) chip.dataset.chipKey = opts.key;
   chip.setAttribute("aria-label",
     opts.countLabel || (opts.count != null ? `${label} ${opts.count}件` : label));
@@ -1061,8 +1081,43 @@ function syncChipsRow() {
   const row = $("#chips-row");
   const updateFade = () => {
     const max = row.scrollWidth - row.clientWidth;
-    row.classList.toggle("fade-left", row.scrollLeft > 4);
-    row.classList.toggle("fade-right", row.scrollLeft < max - 4);
+    const fadeLeft = row.scrollLeft > 4;
+    const fadeRight = row.scrollLeft < max - 4;
+    row.classList.toggle("fade-left", fadeLeft);
+    row.classList.toggle("fade-right", fadeRight);
+    // Size each fade to the chip actually cut by that edge, so its label
+    // fades out as a whole instead of showing a fragment of text.
+    const rowRect = row.getBoundingClientRect();
+    const chips = [...row.querySelectorAll(".chip")].filter((chip) => !chip.hidden);
+    const partialWidth = (side) => {
+      const chip = chips.find((candidate) => {
+        const rect = candidate.getBoundingClientRect();
+        return side === "right"
+          ? rect.left < rowRect.right - 2 && rect.right > rowRect.right + 2
+          : rect.right > rowRect.left + 2 && rect.left < rowRect.left - 2;
+      });
+      if (!chip) return 24;
+      const rect = chip.getBoundingClientRect();
+      return side === "right" ? rowRect.right - rect.left : rect.right - rowRect.left;
+    };
+    const stops = [];
+    if (fadeLeft) {
+      const visible = partialWidth("left");
+      stops.push("transparent 0", `black ${Math.round(visible + 16)}px`);
+    } else {
+      stops.push("black 0");
+    }
+    if (fadeRight) {
+      const visible = partialWidth("right");
+      stops.push(
+        `black calc(100% - ${Math.round(visible + 16)}px)`,
+        `transparent calc(100% - ${Math.max(0, Math.round(visible - 16))}px)`);
+    } else {
+      stops.push("black 100%");
+    }
+    const mask = `linear-gradient(to right, ${stops.join(", ")})`;
+    row.style.maskImage = mask;
+    row.style.webkitMaskImage = mask;
   };
   if (!row.dataset.fadeBound) {
     row.dataset.fadeBound = "1";
@@ -1114,11 +1169,6 @@ function updatePlatformChipCounts() {
     const label = platform === "all" ? "すべて"
       : platform === "Epic Games Store" ? "Epic" : platform;
     const count = platform === "all" ? unclaimedCount(items) : (counts[platform] || 0);
-    const countEl = chip.querySelector(".chip-count");
-    if (countEl) {
-      countEl.textContent = String(count);
-      countEl.hidden = count === 0;
-    }
     chip.setAttribute("aria-label", `${label}、未受け取り${count}件`);
   });
 }
