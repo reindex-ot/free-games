@@ -5,7 +5,7 @@
     "games",
     "shopping"
   ],
-  "description": "Epic Games Store・Steam・Amazon Luna・GOGの無料配布、有料化予定の無料ゲーム、セール情報の一覧",
+  "description": "Epic Games Store・Steam・GOGの無料配布と有料化予定、セール情報の一覧。Amazon Lunaはリンクのみです。",
   "dir": "ltr",
   "display": "standalone",
   "icons": [
@@ -47,5 +47,5 @@
   "scope": "./",
   "short_name": "Free Games",
   "start_url": "./",
-  "theme_color": "#1c67e9"
+  "theme_color": "#eef2fb"
 }

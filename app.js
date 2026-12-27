@@ -492,30 +492,31 @@ async function fetchSales() {
 
 const $ = (sel) => document.querySelector(sel);
 
-function formatDeadline(date) {
-  if (!date) return "受け取り期限: 不明";
-  const fmt = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "Asia/Tokyo",
+function formatCalendarDate(date, timeZone) {
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    timeZone,
     month: "numeric",
     day: "numeric",
     weekday: "short",
-  });
-  return `受け取り期限：${fmt.format(date)}まで`;
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${value.month}月${value.day}日（${value.weekday}）`;
+}
+
+function formatDeadline(date) {
+  if (!date) return "期限はストアで確認";
+  // GamerPower gives a calendar date rather than a dependable claim time,
+  // so the UI intentionally shows the date without inventing an hour.
+  return `${formatCalendarDate(date, "Asia/Tokyo")}まで`;
 }
 
 function formatGoingPaidDate(item) {
-  if (!item.endDate) return "有料化日：告知・報道を確認";
+  if (!item.endDate) return "有料化日は告知・報道を確認";
   // Date-only announcement: show the announced calendar date as-is.
-  const fmt = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "UTC",
-    month: "numeric",
-    day: "numeric",
-    weekday: "short",
-  });
-  const label = `有料化予定日：${fmt.format(item.endDate)}`;
+  const date = formatCalendarDate(item.endDate, "UTC");
   return item.endDate.getTime() < Date.now()
-    ? `${label}（過ぎています。まだ無料の場合があるため、ストアで確認してください）`
-    : label;
+    ? `有料化予定日（${date}）を過ぎています`
+    : `有料化予定日：${date}`;
 }
 
 function el(tag, className, text) {
@@ -531,13 +532,27 @@ function icon(name, filled) {
   return node;
 }
 
-function storeBadge(platform) {
-  const badge = el("span", "badge store");
+function storeMeta(platform) {
+  const item = el("span", "meta-item store-meta");
   const dot = el("span", "store-dot");
   dot.dataset.store = platform;
   dot.setAttribute("aria-hidden", "true");
-  badge.append(dot, document.createTextNode(platform));
-  return badge;
+  item.append(dot, document.createTextNode(platform));
+  return item;
+}
+
+function kindMeta(item) {
+  const goingPaid = item.kind === "going-paid";
+  const meta = el("span", `meta-item kind-meta${goingPaid ? " going-paid" : ""}`);
+  meta.append(icon(goingPaid ? "price_change" : "redeem"),
+    document.createTextNode(goingPaid ? "有料化予定" : "無料配布"));
+  return meta;
+}
+
+function metaSeparator() {
+  const sep = el("span", "meta-separator", "·");
+  sep.setAttribute("aria-hidden", "true");
+  return sep;
 }
 
 function emptyState(iconName, text) {
@@ -592,13 +607,19 @@ function renderFreeList(container, allItems, emptyText) {
   ];
   visibleFree[container.id] = items;
   if (items.length === 0) {
-    container.append(emptyState(
-      query ? "search_off" : "card_giftcard",
-      state.platform === "Amazon Luna"
-        ? "Amazon Lunaの配布はこのページでは取得できません。Prime Gamingで確認してください。"
-        : query
-          ? `「${state.query.trim()}」に一致するタイトルはありません。`
-          : emptyText));
+    let message = emptyText;
+    if (state.platform === "Amazon Luna") {
+      message = "Amazon Lunaの配布はこのページでは取得できません。Prime Gamingで確認してください。";
+    } else if (query) {
+      message = `「${state.query.trim()}」に一致するタイトルはありません。`;
+    } else if (state.unclaimedOnly && state.platform !== "all") {
+      message = `${state.platform}の未受け取りタイトルはありません。`;
+    } else if (state.unclaimedOnly) {
+      message = "未受け取りのタイトルはありません。";
+    } else if (state.platform !== "all") {
+      message = `${state.platform}のタイトルはありません。`;
+    }
+    container.append(emptyState(query ? "search_off" : "card_giftcard", message));
     return 0;
   }
   const unclaimedItems = items.filter((g) => !isClaimed(g));
@@ -616,6 +637,8 @@ function renderFreeList(container, allItems, emptyText) {
           icon(claimed ? "check_circle" : "card_giftcard", claimed),
           document.createTextNode(claimed ? "受け取り済み" : "未受け取り"),
           el("span", "group-count", `${claimed ? claimedItems.length : unclaimedItems.length}件`));
+        heading.setAttribute("aria-label",
+          `${claimed ? "受け取り済み" : "未受け取り"} ${claimed ? claimedItems.length : unclaimedItems.length}件`);
         container.append(heading);
       }
     }
@@ -628,17 +651,15 @@ function renderFreeList(container, allItems, emptyText) {
       img.alt = "";
       img.loading = "lazy";
       wrap.append(img);
-      if (claimed) { const cp = el("span", "claimed-pill"); cp.append(icon("check_circle", true), document.createTextNode("受け取り済み")); wrap.append(cp); }
       card.append(wrap);
     }
     const body = el("div", "card-body");
     body.append(el("h3", null, g.title));
 
-    const meta = el("div", "meta-row");
-    const badge = el("span", `badge ${goingPaid ? "going-paid" : "free"}`);
-    badge.append(icon(goingPaid ? "price_change" : "redeem"),
-      document.createTextNode(goingPaid ? "有料化予定" : "無料配布"));
-    meta.append(badge, storeBadge(g.platform));
+    const meta = el("p", "meta-row");
+    // The kind is only repeated on ホーム, where both kinds are mixed.
+    if (container.id === "summary") meta.append(kindMeta(g), metaSeparator());
+    meta.append(storeMeta(g.platform));
     body.append(meta);
 
     if (goingPaid && g.plannedPrice) {
@@ -651,17 +672,22 @@ function renderFreeList(container, allItems, emptyText) {
       body.append(worth);
     }
 
-    const remain = el("p", `remain-pill${claimed ? " claimed" : isUrgent(g) ? " urgent" : ""}`);
-    remain.append(icon(isUrgent(g) && !claimed ? "alarm" : "schedule", isUrgent(g) && !claimed), document.createTextNode(remainingText(g)));
-    body.append(remain);
-    const deadline = el("p", "deadline");
-    deadline.append(icon("event"),
-      document.createTextNode(goingPaid ? formatGoingPaidDate(g) : formatDeadline(g.endDate)));
-    body.append(deadline);
+    const schedule = el("p",
+      `schedule${claimed ? " claimed" : isUrgent(g) ? " urgent" : ""}`);
+    const urgent = isUrgent(g) && !claimed;
+    schedule.append(icon(urgent ? "alarm" : "schedule", urgent),
+      el("span", "schedule-main", remainingText(g)));
+    if (g.endDate) {
+      schedule.append(metaSeparator(), el("span", "schedule-date",
+        goingPaid ? formatGoingPaidDate(g) : formatDeadline(g.endDate)));
+    }
+    body.append(schedule);
 
     const actions = el("div", "actions");
-    const link = el("a", `btn ${claimed ? "tonal" : "filled"}`);
-    link.append(document.createTextNode("ストアで受け取る"), icon("open_in_new"));
+    const link = el("a", `btn ${claimed ? "outlined" : "filled"}`);
+    link.append(document.createTextNode(
+      claimed ? "ストアで見る" : goingPaid ? "Steamで確認" : "ストアで受け取る"),
+      icon("open_in_new"));
     link.href = g.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -669,19 +695,19 @@ function renderFreeList(container, allItems, emptyText) {
       goingPaid ? `${g.title}をSteamで確認` : `${g.title}の受け取りページを開く（${g.platform}）`);
     actions.append(link);
     if (goingPaid && g.announcementUrl) {
-      const ann = el("a", "btn outlined");
-      ann.append(icon("campaign"), document.createTextNode("告知"));
+      const ann = el("a", "btn text");
+      ann.append(icon("campaign"), document.createTextNode("告知を見る"));
       ann.href = g.announcementUrl;
       ann.target = "_blank";
       ann.rel = "noopener noreferrer";
       ann.setAttribute("aria-label", `${g.title}の有料化に関する告知・報道を開く`);
       actions.append(ann);
     }
-    const toggle = el("button", `btn ${claimed ? "tonal" : "outlined"}`);
+    const toggle = el("button", `btn ${claimed ? "text claimed-toggle" : "outlined"}`);
     toggle.type = "button";
     toggle.dataset.claimId = g.id;
-    toggle.append(icon(claimed ? "check_circle" : "check"),
-      document.createTextNode(claimed ? "済み" : "受け取った"));
+    toggle.append(icon(claimed ? "undo" : "check"),
+      document.createTextNode(claimed ? "解除" : "受け取った"));
     toggle.setAttribute("aria-pressed", String(claimed));
     toggle.setAttribute("aria-label", claimed ? `${g.title}の受け取り済みを解除` : `${g.title}を受け取り済みにする`);
     toggle.addEventListener("click", () => {
@@ -701,32 +727,42 @@ function renderFreeList(container, allItems, emptyText) {
 }
 
 function remainingText(item) {
-  if (!item.endDate) return item.kind === "going-paid" ? "有料化日は告知・報道を確認" : "期限はストアで確認";
+  if (!item.endDate) {
+    return item.kind === "going-paid"
+      ? "有料化日は告知・報道を確認"
+      : "期限はストアで確認";
+  }
   const diff = item.endDate.getTime() - Date.now();
-  if (diff <= 0) return item.kind === "going-paid" ? "予定日を過ぎても無料中" : "期限を過ぎています";
-  const mins = Math.floor(diff / 60000), hours = Math.floor(mins / 60), days = Math.floor(hours / 24);
-  const core = days >= 1 ? `あと${days}日${hours % 24}時間` : hours >= 1 ? `あと${hours}時間${mins % 60}分` : `あと${Math.max(mins,1)}分`;
-  return item.kind === "going-paid" ? `有料化まで${core}` : core;
+  if (diff <= 0) {
+    return item.kind === "going-paid"
+      ? "有料化予定日を過ぎています"
+      : "受け取り期限を過ぎています";
+  }
+  const totalMinutes = Math.max(1, Math.ceil(diff / 60000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  let core;
+  if (days >= 1) core = hours ? `あと${days}日${hours}時間` : `あと${days}日`;
+  else if (hours >= 1) core = minutes ? `あと${hours}時間${minutes}分` : `あと${hours}時間`;
+  else core = `あと${minutes}分`;
+  return item.kind === "going-paid" ? `${core}で有料化予定` : core;
 }
 function unclaimedCount(items) {
   return items.filter((g) => !isClaimed(g)).length;
 }
 
-function setBadge(id, count, label) {
+function setBadge(id, count, label, navDetail) {
   const badge = document.getElementById(id);
   if (!badge) return;
-  const prev = badge.textContent;
   badge.hidden = count === 0;
   badge.textContent = count > 99 ? "99+" : String(count);
   badge.setAttribute("aria-label", label || `未受け取り${count}件`);
   const navItem = badge.closest(".nav-item");
   if (navItem) {
     const name = navItem.querySelector(".nav-label").textContent;
-    navItem.setAttribute("aria-label",
-      count ? `${name}、${label || `未受け取り${count}件`}` : name);
-  }
-  if (prev !== badge.textContent && count > 0) {
-    badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop");
+    const detail = navDetail || label || `未受け取り${count}件`;
+    navItem.setAttribute("aria-label", count ? `${name}、${detail}` : name);
   }
 }
 
@@ -736,29 +772,37 @@ function categoryItems() {
   return summaryItems();
 }
 function renderStats() {
-  const wrap = $("#stat-tiles"); wrap.replaceChildren();
-  let tiles;
+  const wrap = $("#summary-stats");
+  wrap.replaceChildren();
+  let stats;
   if (state.category === "sales") {
-    tiles = [
-      ["sell", "セール中", state.sales.length, ""],
+    stats = [
+      ["sell", "セール", state.sales.length, ""],
       ["percent", "90%以上オフ", state.sales.filter(s => s.savings >= 90).length, ""],
       ["paid", "$5以下", state.sales.filter(s => s.salePrice <= 5).length, ""],
     ];
   } else {
     const items = categoryItems();
     const unclaimed = items.filter(g => !isClaimed(g));
-    const soon = unclaimed.filter(g => g.endDate && g.endDate.getTime() - Date.now() < 86400000).length;
-    tiles = [
+    const soon = unclaimed.filter(g => {
+      if (!g.endDate) return false;
+      const diff = g.endDate.getTime() - Date.now();
+      return diff >= 0 && diff < 86400000;
+    }).length;
+    stats = [
       ["card_giftcard", "未受け取り", unclaimed.length, ""],
-      ["alarm", state.category === "going-paid" ? "有料化間近" : "期限間近", soon, soon ? "urgent" : ""],
+      ["alarm", state.category === "going-paid" ? "有料化間近" : "期限間近",
+        soon, soon ? "urgent" : ""],
       ["check_circle", "受け取り済み", items.length - unclaimed.length, ""],
     ];
   }
-  for (const [ic, label, count, cls] of tiles) {
-    const tile = el("div", `stat-tile ${cls}`);
-    const lab = el("p", "stat-label"); lab.append(icon(ic), document.createTextNode(label));
-    tile.append(lab, el("p", "stat-count", String(count)));
-    wrap.append(tile);
+  for (const [ic, label, count, cls] of stats) {
+    const stat = el("div", `summary-stat ${cls}`);
+    const lab = el("p", "summary-label");
+    lab.append(icon(ic, cls === "urgent"), document.createTextNode(label));
+    stat.append(lab, el("p", "summary-count", String(count)));
+    stat.setAttribute("aria-label", `${label} ${count}件`);
+    wrap.append(stat);
   }
 }
 function renderHero() {
@@ -772,12 +816,16 @@ function renderHero() {
   if (!next) {
     hero.className = "hero done-panel";
     const box = el("div", "done-inner");
-    box.append(icon("check_circle", true), el("p", "done-title", items.length ? "すべて受け取り済みです" : "現在表示できる無料ゲームはありません"));
+    box.append(icon("check_circle", true), el("p", "done-title",
+      items.length ? "すべて受け取り済みです" : "現在表示できる無料ゲームはありません"));
     if (items.length) {
-      const future = items.filter(g => g.endDate && g.endDate.getTime() > Date.now()).sort((x,y)=>x.endDate-y.endDate)[0];
-      if (future) box.append(el("p", "done-next", future.kind === "going-paid"
-        ? `次は${future.title}・${formatGoingPaidDate(future)}`
-        : `次は${future.title}・${formatDeadline(future.endDate).replace("受け取り期限：", "")}`));
+      const future = items.filter(g => g.endDate && g.endDate.getTime() > Date.now())
+        .sort((x, y) => x.endDate - y.endDate)[0];
+      if (future) {
+        box.append(el("p", "done-next", future.kind === "going-paid"
+          ? `有料化予定日：${formatCalendarDate(future.endDate, "UTC")}・${future.title}`
+          : `次の期限：${formatDeadline(future.endDate)}・${future.title}`));
+      }
     }
     hero.append(box); return;
   }
@@ -785,44 +833,50 @@ function renderHero() {
   if (next.image) { const img = el("img", "hero-img"); img.src = next.image; img.alt = ""; hero.append(img); }
   hero.append(el("div", "hero-scrim"));
   const inner = el("div", "hero-inner");
-  const meta = el("div", "meta-row");
-  const kind = el("span", `badge ${next.kind === "going-paid" ? "going-paid" : "free"}`);
-  kind.append(icon(next.kind === "going-paid" ? "price_change" : "redeem"), document.createTextNode(next.kind === "going-paid" ? "有料化予定" : "無料配布"));
-  meta.append(kind, storeBadge(next.platform));
-  inner.append(meta, el("h2", "hero-title", next.title));
-  const remain = el("p", "hero-remain"); remain.append(icon(isUrgent(next) ? "alarm" : "schedule", isUrgent(next)), document.createTextNode(remainingText(next)));
+  const meta = el("p", "meta-row hero-meta");
+  meta.append(kindMeta(next), metaSeparator(), storeMeta(next.platform));
+  inner.append(el("p", "hero-kicker", "期限が最も近い未受け取り"), meta,
+    el("h2", "hero-title", next.title));
+  const remain = el("p", "hero-remain");
+  remain.append(icon(isUrgent(next) ? "alarm" : "schedule", isUrgent(next)),
+    document.createTextNode(remainingText(next)));
   inner.append(remain);
-  inner.append(el("p", "hero-deadline", next.kind === "going-paid" ? formatGoingPaidDate(next) : formatDeadline(next.endDate)));
+  if (next.endDate) {
+    inner.append(el("p", "hero-deadline",
+      next.kind === "going-paid"
+        ? formatGoingPaidDate(next)
+        : `受け取り期限：${formatDeadline(next.endDate)}`));
+  }
   const actions = el("div", "actions");
-  const link = el("a", "btn filled btn-m"); link.append(document.createTextNode("ストアで受け取る"), icon("open_in_new"));
+  const link = el("a", "btn filled btn-m");
+  link.append(document.createTextNode(
+    next.kind === "going-paid" ? "Steamで確認" : "ストアで受け取る"),
+    icon("open_in_new"));
   link.href = next.url; link.target = "_blank"; link.rel = "noopener noreferrer";
   actions.append(link);
   if (next.kind === "going-paid" && next.announcementUrl) {
-    const ann = el("a", "btn hero-outline btn-m"); ann.append(icon("campaign"), document.createTextNode("告知"));
+    const ann = el("a", "btn hero-text btn-m");
+    ann.append(icon("campaign"), document.createTextNode("告知を見る"));
     ann.href = next.announcementUrl; ann.target = "_blank"; ann.rel = "noopener noreferrer"; actions.append(ann);
   }
   const toggle = el("button", "btn hero-outline btn-m"); toggle.type = "button";
-  toggle.append(icon("check"), document.createTextNode("受け取り済みにする"));
+  toggle.append(icon("check"), document.createTextNode("受け取った"));
   toggle.addEventListener("click", () => { setClaimed(next, true); renderAll(); });
   actions.append(toggle);
   inner.append(actions);
   hero.append(inner);
 }
 function renderFreeLists() {
-  const counts = {
-    summary: renderFreeList($("#summary"), summaryItems(),
-      "現在表示できる無料ゲームはありません。"),
-    giveaways: renderFreeList($("#giveaways"), state.giveaways,
-      "現在表示できる無料配布はありません。"),
-    "going-paid": renderFreeList($("#going-paid"), state.goingPaid,
-      "現在表示できる有料化予定の無料ゲームはありません。取得できなかった場合は、下のgg.dealsのリンクから確認してください。"),
-  };
-  for (const [name, count] of Object.entries(counts)) {
-    document.getElementById(`count-${name}`).textContent = count ? `${count}件` : "";
-  }
+  renderFreeList($("#summary"), summaryItems(),
+    "現在表示できる無料ゲームはありません。");
+  renderFreeList($("#giveaways"), state.giveaways,
+    "現在表示できる無料配布はありません。");
+  renderFreeList($("#going-paid"), state.goingPaid,
+    "現在表示できる有料化予定の無料ゲームはありません。取得できなかった場合は、下のgg.dealsのリンクから確認してください。");
   setBadge("badge-summary", unclaimedCount(summaryItems()));
   setBadge("badge-giveaways", unclaimedCount(state.giveaways));
   setBadge("badge-going-paid", unclaimedCount(state.goingPaid));
+  updatePlatformChipCounts();
   renderHero();
   renderBulkBar();
 }
@@ -833,7 +887,7 @@ function renderBulkBar() {
   const targets = visible.filter((g) => !isClaimed(g));
   bar.hidden = state.category === "sales" || targets.length < 2;
   $("#bulk-claim-label").textContent =
-    `未受け取り${targets.length}件をまとめて済みにする`;
+    `表示中の未受け取り${targets.length}件を受け取り済みにする`;
   $("#bulk-claim-btn").setAttribute("aria-label",
     `表示中の未受け取り${targets.length}件をまとめて受け取り済みにする`);
 }
@@ -863,8 +917,8 @@ function renderSales() {
     items = [...items].sort((a, b) => a.title.localeCompare(b.title, "ja"));
   }
   // "rating" keeps the CheapShark deal-rating order from the fetch.
-  $("#count-sales").textContent = items.length ? `${items.length}件` : "";
-  setBadge("badge-sales", state.sales.length, `セール${state.sales.length}件`);
+  setBadge("badge-sales", state.sales.length,
+    `セール${state.sales.length}件`, `${state.sales.length}件`);
   renderStats();
   if (items.length === 0) {
     container.append(emptyState(query ? "search_off" : "sell",
@@ -884,18 +938,18 @@ function renderSales() {
     }
     const body = el("div", "card-body");
     body.append(el("h3", null, s.title));
-    const meta = el("div", "meta-row");
-    meta.append(storeBadge(s.platform));
+    const meta = el("p", "meta-row");
+    meta.append(storeMeta(s.platform));
     if (s.steamRating) {
-      const rating = el("span", "badge");
-      const star = icon("star"); star.classList.add("filled");
+      const rating = el("span", "meta-item rating-meta");
+      const star = icon("star", true);
       rating.append(star, document.createTextNode(`Steam評価 ${s.steamRating}%`));
-      meta.append(rating);
+      meta.append(metaSeparator(), rating);
     }
     body.append(meta);
     const price = el("p", "price");
-    const off = el("span", `badge discount${s.savings >= 90 ? " hot" : ""}`);
-    off.append(icon("percent"), document.createTextNode(`-${s.savings}%`));
+    const off = el("span", `discount${s.savings >= 90 ? " hot" : ""}`,
+      `${s.savings}%オフ`);
     price.append(
       el("span", "now", `$${s.salePrice.toFixed(2)}`),
       el("span", "was", `$${s.normalPrice.toFixed(2)}`),
@@ -922,8 +976,14 @@ function makeChip(label, pressed, onClick, opts = {}) {
   const check = icon("check"); check.classList.add("chip-check"); chip.append(check);
   if (opts.store) { const dot = el("span", "store-dot"); dot.dataset.store = opts.store; dot.setAttribute("aria-hidden", "true"); chip.append(dot); }
   chip.append(el("span", null, label));
-  if (opts.count != null && opts.count > 0) chip.append(el("span", "chip-count", String(opts.count)));
-  chip.setAttribute("aria-label", opts.count != null ? `${label} ${opts.count}件` : label);
+  if (opts.count != null) {
+    const count = el("span", "chip-count", String(opts.count));
+    count.hidden = opts.count === 0;
+    chip.append(count);
+  }
+  if (opts.key) chip.dataset.chipKey = opts.key;
+  chip.setAttribute("aria-label",
+    opts.countLabel || (opts.count != null ? `${label} ${opts.count}件` : label));
   chip.addEventListener("click", onClick);
   return chip;
 }
@@ -968,9 +1028,33 @@ function renderPlatformChips() {
     const count = platform === "all" ? unclaimedCount(items) : (counts[platform] || 0);
     wrap.append(makeChip(label, state.platform === platform, () => {
       state.platform = platform; renderPlatformChips(); renderGiveaways();
-    }, { store: platform === "all" ? null : platform, count }));
+    }, {
+      store: platform === "all" ? null : platform,
+      count,
+      key: platform,
+      countLabel: `${label}、未受け取り${count}件`,
+    }));
   }
   syncChipsRow();
+}
+function updatePlatformChipCounts() {
+  const items = categoryItems();
+  const counts = {};
+  for (const g of items) {
+    if (!isClaimed(g)) counts[g.platform] = (counts[g.platform] || 0) + 1;
+  }
+  document.querySelectorAll("#platform-chips .chip[data-chip-key]").forEach((chip) => {
+    const platform = chip.dataset.chipKey;
+    const label = platform === "all" ? "すべて"
+      : platform === "Epic Games Store" ? "Epic" : platform;
+    const count = platform === "all" ? unclaimedCount(items) : (counts[platform] || 0);
+    const countEl = chip.querySelector(".chip-count");
+    if (countEl) {
+      countEl.textContent = String(count);
+      countEl.hidden = count === 0;
+    }
+    chip.setAttribute("aria-label", `${label}、未受け取り${count}件`);
+  });
 }
 function renderSaleStoreChips() {
   const wrap = $("#sale-chips"); wrap.replaceChildren();
@@ -987,19 +1071,29 @@ function renderSaleStoreChips() {
     const count = store === "all" ? state.sales.length : state.sales.filter(s => s.platform === store).length;
     wrap.append(makeChip(store === "all" ? "すべて" : store, state.saleStore === store, () => {
       state.saleStore = store; renderSaleStoreChips(); renderSales();
-    }, { store: store === "all" ? null : store, count }));
+    }, {
+      store: store === "all" ? null : store,
+      count,
+      countLabel: `${store === "all" ? "すべて" : store}、${count}件`,
+    }));
   }
   syncChipsRow();
 }
 function renderUpdated() {
-  const text = state.updatedAt
-    ? `最終更新：${new Intl.DateTimeFormat("ja-JP", {
-        timeZone: "Asia/Tokyo", month: "numeric", day: "numeric",
-        hour: "2-digit", minute: "2-digit",
-      }).format(state.updatedAt)}`
-    : "";
-  $("#last-updated").textContent = text;
-  $("#drawer-updated").textContent = text;
+  const elUpdated = $("#last-updated");
+  if (!state.updatedAt) {
+    elUpdated.textContent = "";
+    elUpdated.removeAttribute("aria-label");
+    return;
+  }
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo", month: "numeric", day: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(state.updatedAt);
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  elUpdated.textContent = `${value.month}/${value.day} ${value.hour}:${value.minute}更新`;
+  elUpdated.setAttribute("aria-label",
+    `最終更新 ${value.month}月${value.day}日 ${value.hour}時${value.minute}分`);
 }
 
 function renderAll() {
@@ -1011,8 +1105,9 @@ function renderAll() {
 
 let toastTimer = null;
 let toastUndo = null;
-function showToast(message, undo) {
+function showToast(message, undo, iconName = "cloud_off") {
   const toast = $("#toast");
+  $("#toast-icon").textContent = iconName;
   $("#toast-text").textContent = message;
   toastUndo = undo || null;
   $("#toast-action").hidden = !toastUndo;
@@ -1101,7 +1196,8 @@ async function refresh() {
   }
 
   if (errors.length) {
-    showToast(`取得に失敗した情報源: ${errors.join("、")}（前回取得分を表示している場合があります）`);
+    showToast(
+      `取得に失敗した情報源：${errors.join("、")}。前回取得分を表示している場合があります。`);
   }
   btn.disabled = false;
   btn.classList.remove("loading");
@@ -1286,13 +1382,13 @@ function setCategory(category) {
   $("#hero").hidden = isSales || Boolean(state.query.trim());
   $("#platform-chips").hidden = isSales;
   $("#sale-chips").hidden = !isSales;
-  const titles = { summary: "ホーム", giveaways: "無料配布", "going-paid": "有料化予定", sales: "セール" };
-  $("#page-title").textContent = titles[category];
+  // The app bar keeps the product name; the section heading below names
+  // the current category, so the same word is not repeated twice.
   renderPlatformChips();
   $("#unclaimed-only").hidden = isSales;
   renderSortOptions();
   renderBulkBar();
-  renderStats();
+  renderHero();
   if (changed && !reducedMotion()) {
     const panel = document.getElementById(`panel-${category}`);
     panel.classList.remove("panel-enter");
@@ -1335,7 +1431,7 @@ $("#bulk-claim-btn").addEventListener("click", () => {
     state.claimed = before;
     saveClaimed();
     renderAll();
-  });
+  }, "check_circle");
 });
 $("#sort-select").addEventListener("change", (e) => {
   if (state.category === "sales") {
