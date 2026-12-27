@@ -1,6 +1,6 @@
 # 無料配布・セール一覧 (PWA)
 
-Epic Games Store / Steam / Amazon Luna / GOG の無料配布（開発側の独自100%オフ配布を含む）、有料化予定の無料ゲーム（現在無料で有料化が告知・報道されたSteamタイトル）、無料配布と有料化予定をまとめた「無料まとめ」、40%以上オフのセール情報を表示する静的PWAです。サーバー不要で、データはブラウザから直接取得します。
+Epic Games Store / Steam / Amazon Luna / GOG の無料配布（開発側の独自100%オフ配布を含む）、有料化予定の無料ゲーム（現在無料で有料化が告知・報道されたSteamタイトル）、無料配布と有料化予定をまとめた「ホーム」、40%以上オフのセール情報を表示する静的PWAです。サーバー不要で、データはブラウザから直接取得します。
 
 ## 公開方法（GitHub Pages）
 
@@ -12,7 +12,7 @@ Epic Games Store / Steam / Amazon Luna / GOG の無料配布（開発側の独�
 
 ## Androidでホーム画面に追加する
 
-1. AndroidのChromeで公開URL（`https://ユーザー名.github.io/`）を開く
+1. AndroidのChromeで公開URL（`https://reindex-ot.github.io/free-games/`）を開く
 2. インストールの案内が出たら「インストール」を選ぶ。出ない場合は、右上のメニュー（︙）→「ホーム画面に追加」→「インストール」を選ぶ。ページ内のハンバーガーメニューにも、インストールできる状態のときだけ「アプリとしてインストール」ボタンが出ます
 3. ホーム画面のアイコンから、アプリのように全画面で開けます
 
@@ -24,7 +24,7 @@ Epic Games Store / Steam / Amazon Luna / GOG の無料配布（開発側の独�
 - GamerPower API — Epic / Steam / GOG の配布情報（期限付き）
 - gg.deals freebies RSS と、Steam開発者告知に絞ったGoogle News RSS検索 — 有料化予定の検出用。どちらのフィードもCORSヘッダーがないため、rss2json（Originを反映するRSS→JSON変換サービス）経由で取得します
 
-LootScraper のフィード、Epic 公式API、Steam の appdetails / ニュースAPIはCORSヘッダーがなくブラウザから直接読めないため使っていません。そのため有料化予定は、現在も無料かどうかをブラウザ側で自動確認できません（有料化日・予定価格は告知・報道にある場合のみ表示し、受け取り前のストア確認を案内します）。Amazon Luna はブラウザから取得できる公開APIがないため、Prime Gaming へのリンクのみ表示し、「無料まとめ」にも含まれません。
+LootScraper のフィード、Epic 公式API、Steam の appdetails / ニュースAPIはCORSヘッダーがなくブラウザから直接読めないため使っていません。そのため有料化予定は、現在も無料かどうかをブラウザ側で自動確認できません（有料化日・予定価格は告知・報道にある場合のみ表示し、受け取り前のストア確認を案内します）。Amazon Luna はブラウザから取得できる公開APIがないため、Prime Gaming へのリンクのみ表示し、「ホーム」にも含まれません。
 
 ## デザイン
 

@@ -8,7 +8,7 @@
 <title>無料配布・セール一覧</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="無料配布">
+<meta name="apple-mobile-web-app-title" content="Free Games">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_off,contrast,database,dark_mode,done_all,event,grid_view,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,undo" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_off,contrast,database,dark_mode,done_all,event,home,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,undo" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -46,10 +46,10 @@
     <img class="nav-logo" src="icons/icon.svg" alt="" width="40" height="40">
     <button type="button" class="nav-item" data-category="summary" aria-current="page">
       <span class="nav-indicator">
-        <span class="ms" aria-hidden="true">grid_view</span>
+        <span class="ms" aria-hidden="true">home</span>
         <span class="nav-badge" id="badge-summary" hidden></span>
       </span>
-      <span class="nav-label">無料まとめ</span>
+      <span class="nav-label">ホーム</span>
     </button>
     <button type="button" class="nav-item" data-category="giveaways">
       <span class="nav-indicator">
@@ -80,7 +80,7 @@
               aria-haspopup="dialog" aria-controls="drawer">
         <span class="ms" aria-hidden="true">menu</span>
       </button>
-      <h1 id="page-title">無料ゲームまとめ</h1>
+      <h1 id="page-title">ホーム</h1>
       <span id="last-updated" aria-live="polite"></span>
       <button type="button" id="refresh-btn" class="refresh-btn" aria-label="今すぐ確認">
         <span class="ms" aria-hidden="true">refresh</span><span class="refresh-label">今すぐ確認</span>
@@ -128,7 +128,7 @@
       </div>
 
       <section aria-labelledby="summary-heading" id="panel-summary">
-        <h2 id="summary-heading">無料まとめ <span class="heading-count" id="count-summary"></span></h2>
+        <h2 id="summary-heading">ホーム <span class="heading-count" id="count-summary"></span></h2>
         <div id="summary" class="card-grid" aria-live="polite">
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
@@ -136,7 +136,7 @@
           <p class="visually-hidden">読み込み中…</p>
         </div>
         <p class="note">無料配布・開発側配布・有料化予定を重複なくまとめた一覧です（セールは含みません）。
-          Amazon Luna（Prime会員向け配布）はブラウザから取得できる公開APIがないため、このまとめには含まれません。
+          Amazon Luna（Prime会員向け配布）はブラウザから取得できる公開APIがないため、この一覧には含まれません。
           <a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">Prime Gamingで確認</a>してください。</p>
       </section>
 

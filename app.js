@@ -14,7 +14,7 @@
  * LootScraper feeds and the Epic freeGamesPromotions API send no CORS
  * headers, so a browser cannot read them cross-origin; they are not used.
  * Amazon Luna has no browser-readable public API, so it is link-only and
- * is not part of the 無料まとめ (free summary) category.
+ * is not part of the ホーム (home / free summary) category.
  */
 
 const CHEAPSHARK = "https://www.cheapshark.com/api/1.0/deals";
@@ -417,7 +417,7 @@ async function fetchGoingPaid() {
 }
 
 function summaryItems() {
-  // 無料まとめ: giveaways + developer giveaways + going-paid, deduped by
+  // ホーム: giveaways + developer giveaways + going-paid, deduped by
   // platform + normalized title. Sales are excluded. Amazon Luna cannot
   // be fetched in the browser, so it is not included (noted in the UI).
   const byId = new Map();
@@ -1269,7 +1269,7 @@ function setCategory(category) {
   $("#hero").hidden = isSales || Boolean(state.query.trim());
   $("#platform-chips").hidden = isSales;
   $("#sale-chips").hidden = !isSales;
-  const titles = { summary: "無料ゲームまとめ", giveaways: "無料配布", "going-paid": "有料化予定", sales: "セール" };
+  const titles = { summary: "ホーム", giveaways: "無料配布", "going-paid": "有料化予定", sales: "セール" };
   $("#page-title").textContent = titles[category];
   renderPlatformChips();
   $("#unclaimed-only").hidden = isSales;

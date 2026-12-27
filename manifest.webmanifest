@@ -42,10 +42,10 @@
   ],
   "id": "./",
   "lang": "ja",
-  "name": "無料配布・セール一覧",
+  "name": "Free Games",
   "orientation": "portrait",
   "scope": "./",
-  "short_name": "無料配布",
+  "short_name": "Free Games",
   "start_url": "./",
   "theme_color": "#1c67e9"
 }
