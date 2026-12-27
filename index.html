@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Free Games">
-<link rel="manifest" href="manifest.webmanifest?v=15">
+<link rel="manifest" href="manifest.webmanifest?v=16">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -88,6 +88,7 @@
         <span class="ms" aria-hidden="true">refresh</span><span class="refresh-label">今すぐ確認</span>
       </button>
     </header>
+    <div class="wavy-progress" id="wavy-progress" aria-hidden="true" hidden></div>
 
     <main>
       <!-- Stat tiles -->
@@ -124,7 +125,7 @@
 
       <!-- Bulk claim for the visible unclaimed items (free categories) -->
       <div class="bulk-bar" id="bulk-bar" hidden>
-        <button type="button" class="btn tonal" id="bulk-claim-btn">
+        <button type="button" class="btn tonal btn-m" id="bulk-claim-btn">
           <span class="ms" aria-hidden="true">done_all</span><span id="bulk-claim-label"></span>
         </button>
       </div>

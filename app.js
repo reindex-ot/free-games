@@ -784,7 +784,7 @@ function renderHero() {
   inner.append(remain);
   inner.append(el("p", "hero-deadline", next.kind === "going-paid" ? formatGoingPaidDate(next) : formatDeadline(next.endDate)));
   const actions = el("div", "actions");
-  const link = el("a", "btn filled"); link.append(document.createTextNode("ストアで受け取る"), icon("open_in_new"));
+  const link = el("a", "btn filled btn-m"); link.append(document.createTextNode("ストアで受け取る"), icon("open_in_new"));
   link.href = next.url; link.target = "_blank"; link.rel = "noopener noreferrer";
   actions.append(link);
   if (next.kind === "going-paid" && next.announcementUrl) {
@@ -1059,6 +1059,7 @@ async function refresh() {
   btn.disabled = true;
   btn.classList.add("loading");
   btn.setAttribute("aria-busy", "true");
+  $("#wavy-progress").hidden = false;
   const errors = [];
 
   const [csFree, gp, goingPaid, sales] = await Promise.allSettled([
@@ -1091,6 +1092,7 @@ async function refresh() {
   btn.disabled = false;
   btn.classList.remove("loading");
   btn.removeAttribute("aria-busy");
+  $("#wavy-progress").hidden = true;
   renderGiveaways();
   renderSaleStoreChips();
   renderSales();
