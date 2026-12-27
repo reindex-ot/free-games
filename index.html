@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Free Games">
-<link rel="manifest" href="manifest.webmanifest?v=19">
+<link rel="manifest" href="manifest.webmanifest?v=21">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,brightness_auto,campaign,card_giftcard,check,check_circle,close,cloud_download,cloud_off,confirmation_number,contrast,dark_mode,done_all,event,home,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,redeem,refresh,schedule,search,search_off,sell,sort,star,undo" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,arrow_back,brightness_auto,campaign,card_giftcard,check,check_circle,chevron_right,close,cloud_download,cloud_off,confirmation_number,contrast,dark_mode,done_all,error,event,help,home,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,receipt_long,redeem,refresh,schedule,search,search_off,sell,sort,star,storefront,undo" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -78,7 +78,7 @@
 
   <div class="content">
     <header class="app-bar">
-      <button type="button" id="menu-btn" class="icon-btn" aria-label="コード引き換えと設定を開く"
+      <button type="button" id="menu-btn" class="icon-btn" aria-label="メニューを開く"
               aria-haspopup="dialog" aria-controls="drawer">
         <span class="ms" aria-hidden="true">menu</span>
       </button>
@@ -91,6 +91,7 @@
     <div class="wavy-progress" id="wavy-progress" aria-hidden="true" hidden></div>
 
     <main>
+     <div id="category-view">
       <!-- Quiet summary: one region, three figures separated by rules -->
       <section class="summary-stats" id="summary-stats" aria-label="件数の内訳"></section>
 
@@ -177,6 +178,26 @@
         </div>
         <p class="note">価格は米ドルです。日本のストア価格と異なる場合があります。</p>
       </section>
+     </div>
+
+      <!-- Source health log: reached from the drawer, not a category -->
+      <section id="sources-log-panel" aria-labelledby="sources-log-heading" hidden>
+        <div class="sources-log-head">
+          <button type="button" class="btn text sources-back-btn" id="sources-back-btn">
+            <span class="ms" aria-hidden="true">arrow_back</span><span>戻る</span>
+          </button>
+          <h2 id="sources-log-heading" tabindex="-1">情報源のログ</h2>
+          <button type="button" class="btn tonal sources-refresh-btn" id="sources-refresh-btn"
+                  aria-label="情報源を今すぐ更新">
+            <span class="ms" aria-hidden="true">refresh</span><span class="sources-refresh-label">更新</span>
+          </button>
+        </div>
+        <p class="sources-refresh-status" id="sources-refresh-status" role="status" aria-live="polite"></p>
+        <section class="summary-stats source-summary" id="source-summary" aria-label="情報源の状態の内訳"></section>
+        <ul class="source-list" id="source-list"></ul>
+        <p class="note">CheapShark、GamerPower、gg.deals、Steamの告知に関する報道（rss2json経由）から取得しています。
+          Amazon Lunaはリンクのみです。受け取り済みの記録とテーマ設定は、この端末内に保存されます。</p>
+      </section>
 
       <footer>
         <p>期限と価格は、受け取り・購入前に各ストアで確認してください。</p>
@@ -242,10 +263,19 @@
     <p class="drawer-note">ホーム画面から、全画面で開けます。</p>
   </section>
 
-  <section aria-labelledby="sources-heading">
-    <h3 id="sources-heading"><span class="ms" aria-hidden="true">cloud_download</span>情報源</h3>
-    <p class="drawer-note">CheapShark、GamerPower、gg.deals、Steamの告知に関する報道（rss2json経由）から取得しています。
-      Amazon Lunaはリンクのみです。受け取り済みの記録とテーマ設定は、この端末内に保存されます。</p>
+  <section aria-label="情報源">
+    <button type="button" class="drawer-nav-item" id="sources-log-btn"
+            aria-label="情報源のログを開く、未確認 4件">
+      <span class="ms drawer-nav-icon" aria-hidden="true">receipt_long</span>
+      <span class="drawer-nav-text">
+        <span class="drawer-nav-title">情報源のログ</span>
+        <span class="drawer-nav-summary" id="sources-log-summary">
+          <span class="ms" id="sources-log-summary-icon" aria-hidden="true">help</span>
+          <span id="sources-log-summary-text">未確認 4件</span>
+        </span>
+      </span>
+      <span class="ms drawer-nav-chevron" aria-hidden="true">chevron_right</span>
+    </button>
   </section>
 </aside>
 

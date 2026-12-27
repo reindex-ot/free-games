@@ -49,6 +49,8 @@ const state = {
   goingPaid: [],
   sales: [],
   category: "summary",
+  view: "category",
+  refreshing: false,
   platform: "all",
   unclaimedOnly: false,
   query: "",
@@ -58,6 +60,7 @@ const state = {
   salePrice: 0,
   claimed: loadClaimed(),
   updatedAt: null,
+  sources: {},
 };
 
 function loadClaimed() {
@@ -76,6 +79,43 @@ function saveClaimed() {
 
 function normTitle(title) {
   return title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+// External links come from feeds; only https links to expected hosts are
+// shown. Anything else is dropped or replaced with a store search link.
+const EXPECTED_HOSTS = [
+  "store.steampowered.com", "steamcommunity.com", "store.epicgames.com",
+  "www.gog.com", "gog.com", "luna.amazon.co.jp", "luna.amazon.com",
+  "www.humblebundle.com", "www.fanatical.com", "store.ubisoft.com",
+  "store.ea.com", "gg.deals", "gamenotif.com", "news.google.com",
+];
+function safeExternalUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:") return "";
+    const host = u.hostname.toLowerCase();
+    const ok = EXPECTED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+    return ok ? u.href : "";
+  } catch { return ""; }
+}
+function urlDomain(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+function storeSearchUrl(platform, title) {
+  const q = encodeURIComponent(title);
+  if (platform === "Epic Games Store") return `https://store.epicgames.com/ja/browse?q=${q}&sortBy=relevancy&sortDir=DESC&count=40`;
+  if (platform === "GOG") return `https://www.gog.com/games?query=${q}`;
+  return `https://store.steampowered.com/search/?term=${q}`;
+}
+function otherStoreNames(item) {
+  const norm = normTitle(item.title);
+  const names = [];
+  for (const g of [...state.giveaways, ...state.goingPaid]) {
+    if (g.platform === item.platform || normTitle(g.title) !== norm) continue;
+    const short = g.platform === "Epic Games Store" ? "Epic" : g.platform;
+    if (!names.includes(short)) names.push(short);
+  }
+  return names;
 }
 
 // Search tolerant of spacing, punctuation, full/half width, and word order:
@@ -201,7 +241,7 @@ async function fetchGamerPower() {
             title,
             platform: label,
             endDate: end,
-            url: g.open_giveaway_url,
+            url: safeExternalUrl(g.open_giveaway_url) || storeSearchUrl(label, title),
             image: g.image || g.thumbnail || "",
             worth: g.worth && g.worth !== "N/A" ? g.worth : "",
             source: "GamerPower",
@@ -683,24 +723,42 @@ function renderFreeList(container, allItems, emptyText) {
     }
     body.append(schedule);
 
+    const others = otherStoreNames(g);
+    if (others.length) {
+      const dup = el("button", "dup-line");
+      dup.type = "button";
+      dup.append(icon("storefront"),
+        document.createTextNode(`他ストアでも配布中（${others.join("・")}）`));
+      dup.setAttribute("aria-label", `${g.title}の他ストア配布を表示（${others.join("、")}）`);
+      dup.addEventListener("click", () => {
+        state.query = g.title;
+        const input = $("#search-input");
+        if (input) input.value = g.title;
+        $("#search-clear").hidden = false;
+        $("#hero").hidden = true;
+        renderAll();
+      });
+      body.append(dup);
+    }
+
     const actions = el("div", "actions");
     const link = el("a", `btn ${claimed ? "outlined" : "filled"}`);
     link.append(document.createTextNode(
       claimed ? "ストアで見る" : goingPaid ? "Steamで確認" : "ストアで受け取る"),
       icon("open_in_new"));
-    link.href = g.url;
+    link.href = safeExternalUrl(g.url) || storeSearchUrl(g.platform, g.title);
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.setAttribute("aria-label",
       goingPaid ? `${g.title}をSteamで確認` : `${g.title}の受け取りページを開く（${g.platform}）`);
     actions.append(link);
-    if (goingPaid && g.announcementUrl) {
+    if (goingPaid && safeExternalUrl(g.announcementUrl)) {
       const ann = el("a", "btn text");
-      ann.append(icon("campaign"), document.createTextNode("告知を見る"));
-      ann.href = g.announcementUrl;
+      ann.append(icon("campaign"), document.createTextNode(`告知を見る（${urlDomain(g.announcementUrl)}）`));
+      ann.href = safeExternalUrl(g.announcementUrl);
       ann.target = "_blank";
       ann.rel = "noopener noreferrer";
-      ann.setAttribute("aria-label", `${g.title}の有料化に関する告知・報道を開く`);
+      ann.setAttribute("aria-label", `${g.title}の告知を見る（${urlDomain(g.announcementUrl)}）`);
       actions.append(ann);
     }
     const toggle = el("button", `btn ${claimed ? "text claimed-toggle" : "outlined"}`);
@@ -852,12 +910,12 @@ function renderHero() {
   link.append(document.createTextNode(
     next.kind === "going-paid" ? "Steamで確認" : "ストアで受け取る"),
     icon("open_in_new"));
-  link.href = next.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+  link.href = safeExternalUrl(next.url) || storeSearchUrl(next.platform, next.title); link.target = "_blank"; link.rel = "noopener noreferrer";
   actions.append(link);
-  if (next.kind === "going-paid" && next.announcementUrl) {
+  if (next.kind === "going-paid" && safeExternalUrl(next.announcementUrl)) {
     const ann = el("a", "btn hero-text btn-m");
-    ann.append(icon("campaign"), document.createTextNode("告知を見る"));
-    ann.href = next.announcementUrl; ann.target = "_blank"; ann.rel = "noopener noreferrer"; actions.append(ann);
+    ann.append(icon("campaign"), document.createTextNode(`告知を見る（${urlDomain(next.announcementUrl)}）`));
+    ann.href = safeExternalUrl(next.announcementUrl); ann.target = "_blank"; ann.rel = "noopener noreferrer"; actions.append(ann);
   }
   const toggle = el("button", "btn hero-outline btn-m"); toggle.type = "button";
   toggle.append(icon("check"), document.createTextNode("受け取った"));
@@ -1132,6 +1190,123 @@ $("#toast-action").addEventListener("click", () => {
 
 /* ---------- data loading ---------- */
 
+const SOURCE_DEFS = [
+  ["cheapsharkFree", "無料配布（CheapShark）"],
+  ["gamerpower", "無料配布（GamerPower）"],
+  ["goingPaid", "Steam・有料化予定"],
+  ["sales", "セール・格安キー（CheapShark）"],
+];
+function formatSourceTime(date) {
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", weekday: "short",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const v = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${v.month}月${v.day}日（${v.weekday}）${v.hour}:${v.minute}`;
+}
+function sourceState(info) {
+  if (!info || info.status === "未確認") return "unknown";
+  if (info.status === "正常") return "ok";
+  if (String(info.status || "").startsWith("取得失敗")) return "failed";
+  return "unknown";
+}
+function sourceCounts() {
+  const counts = { ok: 0, failed: 0, unknown: 0 };
+  for (const [key] of SOURCE_DEFS) counts[sourceState(state.sources[key])] += 1;
+  return counts;
+}
+function sourceSummaryText(counts = sourceCounts()) {
+  if (state.refreshing) return "更新中";
+  if (counts.failed && counts.unknown) {
+    return `取得失敗 ${counts.failed}件・未確認 ${counts.unknown}件`;
+  }
+  if (counts.failed) return `取得失敗 ${counts.failed}件`;
+  if (counts.unknown) return `未確認 ${counts.unknown}件`;
+  return `${SOURCE_DEFS.length}件とも正常`;
+}
+function renderSourceSummary(counts) {
+  const wrap = $("#source-summary");
+  if (!wrap) return;
+  wrap.replaceChildren();
+  const stats = [
+    ["check_circle", "正常", counts.ok, "ok"],
+    ["error", "取得失敗", counts.failed, counts.failed ? "failed" : ""],
+    ["help", "未確認", counts.unknown, counts.unknown ? "unknown" : ""],
+  ];
+  for (const [iconName, label, count, cls] of stats) {
+    const stat = el("div", `summary-stat ${cls}`);
+    const lab = el("p", "summary-label");
+    lab.append(icon(iconName, cls === "failed" || cls === "ok"),
+      document.createTextNode(label));
+    stat.append(lab, el("p", "summary-count", String(count)));
+    stat.setAttribute("aria-label", `${label} ${count}件`);
+    wrap.append(stat);
+  }
+}
+function renderSources() {
+  const counts = sourceCounts();
+  const summary = sourceSummaryText(counts);
+  const summaryText = $("#sources-log-summary-text");
+  const summaryIcon = $("#sources-log-summary-icon");
+  const summaryWrap = $("#sources-log-summary");
+  const logButton = $("#sources-log-btn");
+  if (summaryText) summaryText.textContent = summary;
+  if (summaryIcon) {
+    summaryIcon.textContent = state.refreshing ? "refresh"
+      : counts.failed ? "error" : counts.unknown ? "help" : "check_circle";
+    summaryIcon.classList.toggle("filled", !state.refreshing);
+    summaryIcon.classList.toggle("spinning", state.refreshing);
+  }
+  if (summaryWrap) {
+    summaryWrap.className = `drawer-nav-summary${
+      counts.failed && !state.refreshing ? " failed" : ""}`;
+  }
+  if (logButton) {
+    logButton.setAttribute("aria-label", `情報源のログを開く、${summary}`);
+  }
+  renderSourceSummary(counts);
+
+  const list = $("#source-list");
+  if (!list) return;
+  list.replaceChildren();
+  if (!SOURCE_DEFS.length) {
+    const item = el("li", "source-empty");
+    item.append(emptyState("receipt_long", "表示できる情報源はありません。"));
+    list.append(item);
+    return;
+  }
+  const statusIcons = { ok: "check_circle", failed: "error", unknown: "help" };
+  for (const [key, label] of SOURCE_DEFS) {
+    const info = state.sources[key];
+    const kind = sourceState(info);
+    const row = el("li", `source-row ${kind}`);
+    const head = el("div", "source-head");
+    const status = el("p", `source-status ${kind}`);
+    status.append(icon(statusIcons[kind], kind !== "unknown"),
+      document.createTextNode(info ? info.status : "未確認"));
+    head.append(el("h3", "source-name", label), status);
+    const reason = info ? info.reason : "まだ取得結果がありません。";
+    const lastSuccess = info && info.lastSuccess
+      ? formatSourceTime(new Date(info.lastSuccess)) : "なし";
+    row.append(head,
+      el("p", "source-detail", reason),
+      el("p", "source-meta", `最終成功：${lastSuccess}`));
+    list.append(row);
+  }
+}
+function markSource(key, ok, hasPrevious) {
+  const prev = state.sources[key] || {};
+  state.sources[key] = ok
+    ? { status: "正常", reason: "直近の取得に成功しています。", lastSuccess: new Date().toISOString() }
+    : {
+        status: hasPrevious ? "取得失敗のため前回分を表示中" : "未確認",
+        reason: hasPrevious
+          ? "直近の取得に失敗したため、前回分を残しています。"
+          : "取得に失敗し、前回分もありません。",
+        lastSuccess: prev.lastSuccess || null,
+      };
+}
+
 function saveCache() {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({
@@ -1139,6 +1314,7 @@ function saveCache() {
       goingPaid: state.goingPaid,
       sales: state.sales,
       updatedAt: state.updatedAt ? state.updatedAt.toISOString() : null,
+      sources: state.sources,
     }));
   } catch { /* ignore */ }
 }
@@ -1157,6 +1333,7 @@ function loadCache() {
     }));
     state.sales = cache.sales || [];
     state.updatedAt = cache.updatedAt ? new Date(cache.updatedAt) : null;
+    state.sources = cache.sources || {};
     return state.giveaways.length > 0 || state.goingPaid.length > 0 || state.sales.length > 0;
   } catch {
     return false;
@@ -1164,11 +1341,25 @@ function loadCache() {
 }
 
 async function refresh() {
+  if (state.refreshing) return;
+  state.refreshing = true;
   const btn = $("#refresh-btn");
+  const logBtn = $("#sources-refresh-btn");
+  const logStatus = $("#sources-refresh-status");
   btn.disabled = true;
   btn.classList.add("loading");
   btn.setAttribute("aria-busy", "true");
+  btn.querySelector(".refresh-label").textContent = "更新中";
+  if (logBtn) {
+    logBtn.disabled = true;
+    logBtn.classList.add("loading");
+    logBtn.setAttribute("aria-busy", "true");
+    logBtn.querySelector(".sources-refresh-label").textContent = "更新中";
+  }
+  if (logStatus) logStatus.textContent = "情報源を更新しています。";
+  $("#sources-log-panel").setAttribute("aria-busy", "true");
   $("#wavy-progress").hidden = false;
+  renderSources();
   const errors = [];
 
   const [csFree, gp, goingPaid, sales] = await Promise.allSettled([
@@ -1179,6 +1370,10 @@ async function refresh() {
   ]);
 
   const giveawayItems = [];
+  markSource("cheapsharkFree", csFree.status === "fulfilled", state.giveaways.length > 0);
+  markSource("gamerpower", gp.status === "fulfilled", state.giveaways.length > 0);
+  markSource("goingPaid", goingPaid.status === "fulfilled", state.goingPaid.length > 0);
+  markSource("sales", sales.status === "fulfilled", state.sales.length > 0);
   if (csFree.status === "fulfilled") giveawayItems.push(...csFree.value);
   else errors.push("CheapShark（無料配布）");
   if (gp.status === "fulfilled") giveawayItems.push(...gp.value);
@@ -1199,14 +1394,29 @@ async function refresh() {
     showToast(
       `取得に失敗した情報源：${errors.join("、")}。前回取得分を表示している場合があります。`);
   }
+  state.refreshing = false;
   btn.disabled = false;
   btn.classList.remove("loading");
   btn.removeAttribute("aria-busy");
+  btn.querySelector(".refresh-label").textContent = "更新";
+  if (logBtn) {
+    logBtn.disabled = false;
+    logBtn.classList.remove("loading");
+    logBtn.removeAttribute("aria-busy");
+    logBtn.querySelector(".sources-refresh-label").textContent = "更新";
+  }
+  if (logStatus) {
+    logStatus.textContent = errors.length
+      ? "更新が終わりました。取得に失敗した情報源があります。"
+      : "更新が終わりました。";
+  }
+  $("#sources-log-panel").removeAttribute("aria-busy");
   $("#wavy-progress").hidden = true;
   renderGiveaways();
   renderSaleStoreChips();
   renderSales();
   renderUpdated();
+  renderSources();
 }
 
 /* ---------- theme ---------- */
@@ -1291,10 +1501,12 @@ applyTheme();
 /* ---------- drawer ---------- */
 
 let drawerReturnFocus = null;
+let drawerCloseTimer = null;
 function openDrawer() {
   drawerReturnFocus = document.activeElement;
   const drawer = $("#drawer");
   const scrim = $("#scrim");
+  clearTimeout(drawerCloseTimer);
   drawer.hidden = false;
   scrim.hidden = false;
   requestAnimationFrame(() => {
@@ -1303,16 +1515,24 @@ function openDrawer() {
   });
   $("#drawer-close").focus();
 }
-function closeDrawer() {
+function closeDrawer(options = {}) {
   const drawer = $("#drawer");
   const scrim = $("#scrim");
   drawer.classList.remove("open");
   scrim.classList.remove("open");
-  setTimeout(() => {
+  clearTimeout(drawerCloseTimer);
+  if (options.immediate) {
     drawer.hidden = true;
     scrim.hidden = true;
-  }, 320);
-  if (drawerReturnFocus) drawerReturnFocus.focus();
+  } else {
+    drawerCloseTimer = setTimeout(() => {
+      drawer.hidden = true;
+      scrim.hidden = true;
+    }, 320);
+  }
+  if (options.returnFocus !== false && drawerReturnFocus) {
+    drawerReturnFocus.focus();
+  }
 }
 $("#menu-btn").addEventListener("click", openDrawer);
 $("#drawer-close").addEventListener("click", closeDrawer);
@@ -1367,9 +1587,118 @@ function renderSortOptions() {
   select.title = `並び順：${current ? current[1] : ""}`;
 }
 
+let sourcesLogReturn = { category: "summary", scrollY: 0, focusId: "menu-btn" };
+let sourcesLogHistoryEntry = false;
+
+function categoryUrl() {
+  return `${location.pathname}${location.search}`;
+}
+function showSourcesLog(options = {}) {
+  if (state.view === "sources-log") return;
+  if (options.captureReturn !== false) {
+    sourcesLogReturn = {
+      category: state.category,
+      scrollY: window.scrollY,
+      focusId: drawerReturnFocus && drawerReturnFocus.id
+        ? drawerReturnFocus.id : "menu-btn",
+    };
+  }
+  state.view = "sources-log";
+  $("#category-view").hidden = true;
+  $("#sources-log-panel").hidden = false;
+  document.querySelectorAll("#category-nav .nav-item").forEach((item) => {
+    item.removeAttribute("aria-current");
+  });
+  renderSources();
+  window.scrollTo({ top: 0, behavior: "auto" });
+  if (options.focus !== false) {
+    $("#sources-log-heading").focus({ preventScroll: true });
+  }
+}
+function showCategoryView(category, options = {}) {
+  setCategory(category);
+  const scrollY = options.scrollY || 0;
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: scrollY, behavior: "auto" });
+    if (options.focusId) {
+      const target = document.getElementById(options.focusId);
+      if (target) target.focus({ preventScroll: true });
+    }
+  });
+}
+function openSourcesLog() {
+  const returnCategory = state.category;
+  const returnScrollY = window.scrollY;
+  history.pushState({
+    view: "sources-log",
+    returnCategory,
+    returnScrollY,
+  }, "", "#sources-log");
+  sourcesLogHistoryEntry = true;
+  closeDrawer({ immediate: true, returnFocus: false });
+  showSourcesLog();
+}
+function closeSourcesLog() {
+  if (sourcesLogHistoryEntry && location.hash === "#sources-log") {
+    history.back();
+    return;
+  }
+  history.replaceState({
+    view: "category",
+    category: sourcesLogReturn.category,
+    scrollY: sourcesLogReturn.scrollY,
+  }, "", categoryUrl());
+  showCategoryView(sourcesLogReturn.category, {
+    scrollY: sourcesLogReturn.scrollY,
+    focusId: sourcesLogReturn.focusId || "menu-btn",
+  });
+}
+function navigateCategory(category) {
+  if (state.view !== "sources-log") {
+    setCategory(category);
+    return;
+  }
+  history.pushState({ view: "category", category, scrollY: 0 }, "", categoryUrl());
+  sourcesLogHistoryEntry = false;
+  showCategoryView(category, { scrollY: 0 });
+}
+function syncViewFromLocation(event) {
+  if (location.hash === "#sources-log") {
+    if (state.view === "sources-log") return;
+    const historyState = event && event.state;
+    if (historyState && historyState.returnCategory) {
+      sourcesLogReturn = {
+        category: historyState.returnCategory,
+        scrollY: historyState.returnScrollY || 0,
+        focusId: "menu-btn",
+      };
+      sourcesLogHistoryEntry = true;
+      showSourcesLog({ captureReturn: false });
+    } else {
+      sourcesLogHistoryEntry = true;
+      showSourcesLog();
+    }
+    return;
+  }
+  if (state.view !== "sources-log") return;
+  const historyState = event && event.state;
+  const category = historyState && historyState.category
+    ? historyState.category : sourcesLogReturn.category;
+  const scrollY = historyState && typeof historyState.scrollY === "number"
+    ? historyState.scrollY : sourcesLogReturn.scrollY;
+  sourcesLogHistoryEntry = false;
+  showCategoryView(category, {
+    scrollY,
+    focusId: sourcesLogReturn.focusId || "menu-btn",
+  });
+}
+
 function setCategory(category) {
   const changed = state.category !== category;
   state.category = category;
+  state.view = "category";
+  $("#category-view").hidden = false;
+  $("#sources-log-panel").hidden = true;
   document.querySelectorAll("#category-nav .nav-item").forEach((item) => {
     if (item.dataset.category === category) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
@@ -1399,8 +1728,13 @@ function setCategory(category) {
   }
 }
 document.querySelectorAll("#category-nav .nav-item").forEach((item) => {
-  item.addEventListener("click", () => setCategory(item.dataset.category));
+  item.addEventListener("click", () => navigateCategory(item.dataset.category));
 });
+$("#sources-log-btn").addEventListener("click", openSourcesLog);
+$("#sources-back-btn").addEventListener("click", closeSourcesLog);
+$("#sources-refresh-btn").addEventListener("click", refresh);
+window.addEventListener("popstate", syncViewFromLocation);
+window.addEventListener("hashchange", syncViewFromLocation);
 $("#unclaimed-only").addEventListener("click", (e) => {
   state.unclaimedOnly = !state.unclaimedOnly;
   e.currentTarget.setAttribute("aria-pressed", String(state.unclaimedOnly));
@@ -1465,11 +1799,23 @@ $("#refresh-btn").addEventListener("click", refresh);
 
 setCategory(state.category);
 
+renderSources();
 if (loadCache()) {
+  renderSources();
   renderGiveaways();
   renderSaleStoreChips();
   renderSales();
   renderUpdated();
+}
+if (location.hash === "#sources-log") {
+  sourcesLogReturn = { category: state.category, scrollY: 0, focusId: "menu-btn" };
+  sourcesLogHistoryEntry = false;
+  history.replaceState({
+    view: "sources-log",
+    returnCategory: state.category,
+    returnScrollY: 0,
+  }, "", "#sources-log");
+  showSourcesLog({ captureReturn: false });
 }
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 15 * 60000);
