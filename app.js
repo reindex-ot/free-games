@@ -1326,6 +1326,25 @@ $("#sort-select").addEventListener("change", (e) => {
 });
 $("#refresh-btn").addEventListener("click", refresh);
 
+/* Dock the toolbar shape once it sticks under the app bar. */
+{
+  const toolbar = $("#toolbar");
+  let ticking = false;
+  const syncToolbarDock = () => {
+    ticking = false;
+    const appBarH = parseFloat(getComputedStyle(document.documentElement)
+      .getPropertyValue("--app-bar-height")) || 64;
+    toolbar.classList.toggle("is-stuck",
+      toolbar.getBoundingClientRect().top <= appBarH + 0.5);
+  };
+  const queueSync = () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(syncToolbarDock); }
+  };
+  window.addEventListener("scroll", queueSync, { passive: true });
+  window.addEventListener("resize", queueSync);
+  syncToolbarDock();
+}
+
 setCategory(state.category);
 
 if (loadCache()) {

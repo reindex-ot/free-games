@@ -8,14 +8,14 @@
  * (e.g. https://reindex-ot.github.io/free-games/).
  */
 
-const CACHE_NAME = "free-games-shell-v16";
+const CACHE_NAME = "free-games-shell-v17";
 const FONT_CACHE_NAME = "free-games-fonts-v1";
 const SHELL_FILES = [
   ".",
   "index.html",
   "styles.css",
   "app.js",
-  "manifest.webmanifest?v=16",
+  "manifest.webmanifest?v=17",
   "icons/icon.svg",
   "icons/icon-maskable.svg",
 ];

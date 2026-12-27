@@ -1735,3 +1735,25 @@ main section h2 { font-weight: 700; }
    in dark themes (3.9-4.3:1 across the 12 colors); the icon keeps the
    accent (above 3:1), the label uses inverse-on-surface + underline. */
 .toast-action { color: var(--md-sys-color-inverse-on-surface); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Toolbar docked shape: floating (32px all corners) in flow; once it
+   sticks under the app bar it docks full-bleed — square top corners
+   flush with the app bar, 28px bottom corners — so card imagery no
+   longer shows through the top corner cutouts. Inline padding grows
+   by exactly the negative margin, keeping content width unchanged. */
+.toolbar {
+  transition: border-radius 400ms var(--motion-spatial),
+    margin 400ms var(--motion-spatial),
+    padding 400ms var(--motion-spatial),
+    box-shadow 250ms var(--motion-effects),
+    background-color 300ms var(--motion-effects);
+}
+.toolbar.is-stuck {
+  margin: 0 -16px 8px;
+  padding: 12px 28px;
+  border-radius: 0 0 var(--shape-outer) var(--shape-outer);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+}
+@media (min-width: 760px) {
+  .toolbar.is-stuck { margin: 0 -24px 8px; padding: 12px 36px; }
+}
