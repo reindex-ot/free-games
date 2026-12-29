@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eef2fb">
+<meta name="theme-color" content="#f8f9fc">
 <meta name="description" content="Epic Games Store・Steam・GOGの無料配布と有料化予定、セール情報の一覧。Amazon Lunaはリンクのみです。">
 <title>Free Games</title>
 <meta name="application-name" content="Free Games">
@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Free Games">
-<link rel="manifest" href="manifest.webmanifest?v=23">
+<link rel="manifest" href="manifest.webmanifest?v=25">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -37,7 +37,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add_to_home_screen,alarm,arrow_back,brightness_auto,campaign,card_giftcard,check,check_circle,chevron_right,close,cloud_download,cloud_off,confirmation_number,contrast,dark_mode,done_all,error,event,help,home,install_mobile,light_mode,menu,open_in_new,paid,palette,percent,price_change,receipt_long,redeem,refresh,schedule,search,search_off,sell,sort,star,storefront,undo" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -96,14 +95,14 @@
       <section class="summary-stats" id="summary-stats" aria-label="件数の内訳"></section>
 
       <!-- Deadline hero / all-claimed panel (free categories only) -->
-      <section class="hero" id="hero" aria-label="期限が最も近い未受け取り"></section>
+      <section class="hero" id="hero"></section>
 
       <!-- Unified toolbar: full-width search, then chips + sort -->
       <div class="toolbar" id="toolbar" role="group" aria-label="検索、絞り込み、並び順">
         <label class="search-bar">
           <span class="ms" aria-hidden="true">search</span>
           <span class="visually-hidden">タイトルで検索</span>
-          <input type="search" id="search-input" placeholder="タイトルで検索" autocomplete="off" enterkeyhint="search">
+          <input type="search" id="search-input" placeholder="タイトルで検索" aria-label="タイトルで検索" autocomplete="off" enterkeyhint="search">
           <button type="button" id="search-clear" class="icon-btn small" aria-label="検索条件を消去" hidden>
             <span class="ms" aria-hidden="true">close</span>
           </button>
@@ -125,6 +124,8 @@
         </div>
       </div>
 
+      <p class="visually-hidden" id="list-status" role="status"></p>
+
       <!-- Bulk claim for the visible unclaimed items (free categories) -->
       <div class="bulk-bar" id="bulk-bar" hidden>
         <button type="button" class="btn tonal btn-m" id="bulk-claim-btn">
@@ -134,31 +135,31 @@
 
       <section aria-labelledby="summary-heading" id="panel-summary">
         <h2 id="summary-heading">ホーム</h2>
-        <div id="summary" class="card-grid" aria-live="polite">
+        <div id="summary" class="card-grid">
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
           <p class="visually-hidden">読み込み中…</p>
         </div>
         <p class="note">無料配布（開発側の配布を含む）と有料化予定を、重複なく表示しています。セールは含みません。
-          Amazon Lunaはこのページでは取得できないため、<a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">Prime Gaming</a>で確認してください。</p>
+          Amazon Lunaはこのページでは取得できないため、<a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer" aria-label="Prime Gaming（新しいタブで開く）">Prime Gaming</a>で確認してください。</p>
       </section>
 
       <section aria-labelledby="giveaways-heading" id="panel-giveaways" hidden>
         <h2 id="giveaways-heading">無料配布</h2>
-        <div id="giveaways" class="card-grid" aria-live="polite">
+        <div id="giveaways" class="card-grid">
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
           <p class="visually-hidden">読み込み中…</p>
         </div>
         <p class="note">Amazon Lunaはこのページでは取得できません。
-          <a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">Prime Gaming</a>で確認してください。</p>
+          <a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer" aria-label="Prime Gaming（新しいタブで開く）">Prime Gaming</a>で確認してください。</p>
       </section>
 
       <section aria-labelledby="going-paid-heading" id="panel-going-paid" hidden>
         <h2 id="going-paid-heading">有料化予定（現在無料）</h2>
-        <div id="going-paid" class="card-grid" aria-live="polite">
+        <div id="going-paid" class="card-grid">
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
@@ -166,12 +167,12 @@
         </div>
         <p class="note">現在無料で、有料化が告知または報道されたSteamタイトルです。有料化日と予定価格は、確認できた場合のみ表示します。
           受け取る前に、ストアで無料かどうか確認してください。
-          <a href="https://gg.deals/news/freebies/" target="_blank" rel="noopener noreferrer">gg.dealsのfreebies一覧</a>でも確認できます。</p>
+          <a href="https://gg.deals/news/freebies/" target="_blank" rel="noopener noreferrer" aria-label="gg.dealsのfreebies一覧（新しいタブで開く）">gg.dealsのfreebies一覧</a>でも確認できます。</p>
       </section>
 
       <section aria-labelledby="sales-heading" id="panel-sales" hidden>
         <h2 id="sales-heading">セール（40%以上オフ）</h2>
-        <div id="sales" class="card-grid" aria-live="polite">
+        <div id="sales" class="card-grid">
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
           <div class="skeleton" aria-hidden="true"></div>
@@ -220,16 +221,16 @@
   <section aria-labelledby="redeem-heading">
     <h3 id="redeem-heading"><span class="ms" aria-hidden="true">confirmation_number</span>コード引き換えと受け取り</h3>
     <ul class="redeem-list">
-      <li><a href="https://store.epicgames.com/ja/redeem" target="_blank" rel="noopener noreferrer">
+      <li><a href="https://store.epicgames.com/ja/redeem" target="_blank" rel="noopener noreferrer" aria-label="Epic Games Storeでコードを引き換える（新しいタブで開く）">
         <span class="store-dot" data-store="Epic Games Store" aria-hidden="true"></span>Epic Games Store
         <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
-      <li><a href="https://store.steampowered.com/account/registerkey" target="_blank" rel="noopener noreferrer">
+      <li><a href="https://store.steampowered.com/account/registerkey" target="_blank" rel="noopener noreferrer" aria-label="Steamでコードを引き換える（新しいタブで開く）">
         <span class="store-dot" data-store="Steam" aria-hidden="true"></span>Steam
         <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
-      <li><a href="https://www.gog.com/redeem" target="_blank" rel="noopener noreferrer">
+      <li><a href="https://www.gog.com/redeem" target="_blank" rel="noopener noreferrer" aria-label="GOGでコードを引き換える（新しいタブで開く）">
         <span class="store-dot" data-store="GOG" aria-hidden="true"></span>GOG
         <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
-      <li><a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer">
+      <li><a href="https://gaming.amazon.com/home" target="_blank" rel="noopener noreferrer" aria-label="Amazon Luna / Prime Gamingを開く（新しいタブで開く）">
         <span class="store-dot" data-store="Amazon Luna" aria-hidden="true"></span>Amazon Luna / Prime Gaming
         <span class="ms trailing" aria-hidden="true">open_in_new</span></a></li>
     </ul>

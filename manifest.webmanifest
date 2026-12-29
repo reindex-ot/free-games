@@ -1,5 +1,5 @@
 {
-  "background_color": "#eef2fb",
+  "background_color": "#f8f9fc",
   "categories": [
     "entertainment",
     "games",
@@ -47,5 +47,5 @@
   "scope": "./",
   "short_name": "Free Games",
   "start_url": "./",
-  "theme_color": "#eef2fb"
+  "theme_color": "#f8f9fc"
 }

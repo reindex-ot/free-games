@@ -196,7 +196,11 @@ function dealUrl(d) {
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  // A hung request must not leave the loading state on forever.
+  const res = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(20000),
+  });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -597,7 +601,7 @@ function announcementLink(item, extraClass = "") {
   ann.href = safeExternalUrl(item.announcementUrl);
   ann.target = "_blank";
   ann.rel = "noopener noreferrer";
-  ann.setAttribute("aria-label", `${item.title}の告知を見る（${urlDomain(item.announcementUrl)}）`);
+  ann.setAttribute("aria-label", `告知を見る（${urlDomain(item.announcementUrl)}）：${item.title}（新しいタブで開く）`);
   return ann;
 }
 
@@ -607,10 +611,36 @@ function metaSeparator() {
   return sep;
 }
 
-function emptyState(iconName, text) {
+function emptyState(iconName, text, actionLabel, onAction) {
   const box = el("div", "empty-state");
   box.append(icon(iconName), el("p", null, text));
+  if (actionLabel && onAction) {
+    const btn = el("button", "btn tonal", actionLabel);
+    btn.type = "button";
+    btn.addEventListener("click", onAction);
+    box.append(btn);
+  }
   return box;
+}
+
+function clearFreeFilters() {
+  state.query = "";
+  state.platform = "all";
+  state.unclaimedOnly = false;
+  const input = $("#search-input");
+  input.value = "";
+  $("#search-clear").hidden = true;
+  $("#unclaimed-only").setAttribute("aria-pressed", "false");
+  $("#hero").hidden = state.category === "sales";
+  renderPlatformChips();
+  renderAll();
+  input.focus();
+}
+
+function announceList(containerId, text) {
+  if (state.category !== containerId) return;
+  const status = $("#list-status");
+  if (status && status.textContent !== text) status.textContent = text;
 }
 
 function worthValue(item) {
@@ -671,7 +701,10 @@ function renderFreeList(container, allItems, emptyText) {
     } else if (state.platform !== "all") {
       message = `${state.platform}のタイトルはありません。`;
     }
-    container.append(emptyState(query ? "search_off" : "card_giftcard", message));
+    const filtered = Boolean(query) || state.platform !== "all" || state.unclaimedOnly;
+    container.append(emptyState(query ? "search_off" : "card_giftcard", message,
+      filtered ? "絞り込みを解除" : null, filtered ? clearFreeFilters : null));
+    announceList(container.id, message);
     return 0;
   }
   const unclaimedItems = items.filter((g) => !isClaimed(g));
@@ -689,8 +722,6 @@ function renderFreeList(container, allItems, emptyText) {
           icon(claimed ? "check_circle" : "card_giftcard", claimed),
           document.createTextNode(claimed ? "受け取り済み" : "未受け取り"),
           el("span", "group-count", `${claimed ? claimedItems.length : unclaimedItems.length}件`));
-        heading.setAttribute("aria-label",
-          `${claimed ? "受け取り済み" : "未受け取り"} ${claimed ? claimedItems.length : unclaimedItems.length}件`);
         container.append(heading);
       }
     }
@@ -702,6 +733,7 @@ function renderFreeList(container, allItems, emptyText) {
       img.src = g.image;
       img.alt = "";
       img.loading = "lazy";
+      img.addEventListener("error", () => wrap.remove());
       wrap.append(img);
       card.append(wrap);
     }
@@ -749,7 +781,7 @@ function renderFreeList(container, allItems, emptyText) {
       dup.type = "button";
       dup.append(icon("storefront"),
         document.createTextNode(`他ストアでも配布中（${others.join("・")}）`));
-      dup.setAttribute("aria-label", `${g.title}の他ストア配布を表示（${others.join("、")}）`);
+      dup.setAttribute("aria-label", `他ストアでも配布中（${others.join("・")}）：${g.title}を表示`);
       dup.addEventListener("click", () => {
         state.query = g.title;
         const input = $("#search-input");
@@ -774,7 +806,9 @@ function renderFreeList(container, allItems, emptyText) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.setAttribute("aria-label",
-      goingPaid ? `${g.title}をSteamで確認` : `${g.title}の受け取りページを開く（${g.platform}）`);
+      claimed ? `ストアで見る：${g.title}（${g.platform}、新しいタブで開く）`
+        : goingPaid ? `Steamで確認：${g.title}（新しいタブで開く）`
+        : `ストアで受け取る：${g.title}（${g.platform}、新しいタブで開く）`);
     actions.append(link);
     const toggle = el("button", `btn outlined claim-toggle${claimed ? " claimed-toggle" : ""}`);
     toggle.type = "button";
@@ -782,7 +816,7 @@ function renderFreeList(container, allItems, emptyText) {
     toggle.append(icon(claimed ? "check_circle" : "check", claimed),
       document.createTextNode(claimed ? "解除" : "受け取った"));
     toggle.setAttribute("aria-pressed", String(claimed));
-    toggle.setAttribute("aria-label", claimed ? `${g.title}の受け取り済みを解除` : `${g.title}を受け取り済みにする`);
+    toggle.setAttribute("aria-label", claimed ? `解除：${g.title}の受け取り済みを解除` : `受け取った：${g.title}を受け取り済みにする`);
     toggle.addEventListener("click", () => {
       setClaimed(g, !isClaimed(g));
       renderAll();
@@ -796,6 +830,7 @@ function renderFreeList(container, allItems, emptyText) {
     card.append(body);
     container.append(card);
   }
+  announceList(container.id, `${items.length}件を表示しています。`);
   return items.length;
 }
 
@@ -844,7 +879,6 @@ function setBadge(id, count, label, navDetail) {
   if (!badge) return;
   badge.hidden = count === 0;
   badge.textContent = count > 99 ? "99+" : String(count);
-  badge.setAttribute("aria-label", label || `未受け取り${count}件`);
   const navItem = badge.closest(".nav-item");
   if (navItem) {
     const name = navItem.querySelector(".nav-label").textContent;
@@ -888,7 +922,6 @@ function renderStats() {
     const lab = el("p", "summary-label");
     lab.append(icon(ic, cls === "urgent"), document.createTextNode(label));
     stat.append(lab, el("p", "summary-count", String(count)));
-    stat.setAttribute("aria-label", `${label} ${count}件`);
     wrap.append(stat);
   }
 }
@@ -917,7 +950,7 @@ function renderHero() {
     hero.append(box); return;
   }
   hero.className = "hero photo-hero";
-  if (next.image) { const img = el("img", "hero-img"); img.src = next.image; img.alt = ""; hero.append(img); }
+  if (next.image) { const img = el("img", "hero-img"); img.src = next.image; img.alt = ""; img.addEventListener("error", () => img.remove()); hero.append(img); }
   hero.append(el("div", "hero-scrim"));
   const inner = el("div", "hero-inner");
   const meta = el("p", "meta-row hero-meta");
@@ -947,10 +980,23 @@ function renderHero() {
     next.kind === "going-paid" ? "Steamで確認" : "ストアで受け取る"),
     icon("open_in_new"));
   link.href = safeExternalUrl(next.url) || storeSearchUrl(next.platform, next.title); link.target = "_blank"; link.rel = "noopener noreferrer";
+  link.setAttribute("aria-label",
+    next.kind === "going-paid" ? `Steamで確認：${next.title}（新しいタブで開く）`
+      : `ストアで受け取る：${next.title}（${next.platform}、新しいタブで開く）`);
   actions.append(link);
   const toggle = el("button", "btn hero-outline btn-m claim-toggle"); toggle.type = "button";
+  toggle.dataset.claimId = next.id;
   toggle.append(icon("check"), document.createTextNode("受け取った"));
-  toggle.addEventListener("click", () => { setClaimed(next, true); renderAll(); });
+  toggle.setAttribute("aria-label", `受け取った：${next.title}を受け取り済みにする`);
+  toggle.addEventListener("click", () => {
+    setClaimed(next, true);
+    renderAll();
+    // Re-rendering drops focus; move it to the next hero action, or to a
+    // stable control when everything is claimed.
+    const again = document.querySelector("#hero .claim-toggle");
+    const bulk = $("#bulk-claim-btn");
+    (again || (!$("#bulk-bar").hidden ? bulk : $("#menu-btn"))).focus();
+  });
   actions.append(toggle);
   inner.append(actions);
   hero.append(inner);
@@ -978,7 +1024,7 @@ function renderBulkBar() {
   $("#bulk-claim-label").textContent =
     `表示中の未受け取り${targets.length}件を受け取り済みにする`;
   $("#bulk-claim-btn").setAttribute("aria-label",
-    `表示中の未受け取り${targets.length}件をまとめて受け取り済みにする`);
+    `表示中の未受け取り${targets.length}件を受け取り済みにする`);
 }
 
 function renderGiveaways() {
@@ -1010,10 +1056,25 @@ function renderSales() {
     `セール${state.sales.length}件`, `${state.sales.length}件`);
   renderStats();
   if (items.length === 0) {
-    container.append(emptyState(query ? "search_off" : "sell",
-      query ? `「${state.query.trim()}」に一致するセールはありません。` : "条件に合うセールはありません。"));
+    const message = query ? `「${state.query.trim()}」に一致するセールはありません。` : "条件に合うセールはありません。";
+    const filtered = Boolean(query) || state.saleStore !== "all" || state.salePrice !== 0;
+    container.append(emptyState(query ? "search_off" : "sell", message,
+      filtered ? "絞り込みを解除" : null,
+      filtered ? () => {
+        state.query = "";
+        state.saleStore = "all";
+        state.salePrice = 0;
+        const input = $("#search-input");
+        input.value = "";
+        $("#search-clear").hidden = true;
+        renderSaleStoreChips();
+        renderSales();
+        input.focus();
+      } : null));
+    announceList("sales", message);
     return;
   }
+  announceList("sales", `${items.length}件を表示しています。`);
   for (const s of items) {
     const card = el("article", "card sale-row");
     if (s.image) {
@@ -1022,11 +1083,11 @@ function renderSales() {
       img.src = s.image;
       img.alt = "";
       img.loading = "lazy";
+      img.addEventListener("error", () => wrap.remove());
       wrap.append(img);
       card.append(wrap);
     }
     const body = el("div", "card-body");
-    body.append(el("h3", null, s.title));
     const meta = el("p", "meta-row");
     meta.append(storeMeta(s.platform));
     if (s.steamRating) {
@@ -1035,7 +1096,7 @@ function renderSales() {
       rating.append(star, document.createTextNode(`Steam評価 ${s.steamRating}%`));
       meta.append(metaSeparator(), rating);
     }
-    body.append(meta);
+    body.append(meta, el("h3", null, s.title));
     const price = el("p", "price");
     const off = el("span", `discount${s.savings >= 90 ? " hot" : ""}`,
       `${s.savings}%オフ`);
@@ -1051,7 +1112,7 @@ function renderSales() {
     link.href = s.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.setAttribute("aria-label", `${s.title}を${s.platform}で見る`);
+    link.setAttribute("aria-label", `ストアで見る：${s.title}（${s.platform}、新しいタブで開く）`);
     actions.append(link);
     body.append(actions);
     card.append(body);
@@ -1138,6 +1199,7 @@ function syncChipsRow() {
   });
 }
 function renderPlatformChips() {
+  const restoreFocus = captureFocus();
   const wrap = $("#platform-chips"); wrap.replaceChildren();
   const items = categoryItems();
   const counts = {};
@@ -1157,6 +1219,7 @@ function renderPlatformChips() {
     }));
   }
   syncChipsRow();
+  restoreFocus();
 }
 function updatePlatformChipCounts() {
   const items = categoryItems();
@@ -1173,12 +1236,13 @@ function updatePlatformChipCounts() {
   });
 }
 function renderSaleStoreChips() {
+  const restoreFocus = captureFocus();
   const wrap = $("#sale-chips"); wrap.replaceChildren();
   for (const price of [0, 5, 10, 20]) {
     const label = price === 0 ? "価格上限なし" : `$${price}以下`;
     wrap.append(makeChip(label, state.salePrice === price, () => {
       state.salePrice = price; renderSaleStoreChips(); renderSales();
-    }, {}));
+    }, { key: `price-${price}` }));
   }
   wrap.append(el("span", "chips-divider"));
   const stores = [...new Set(state.sales.map(s => s.platform))].sort();
@@ -1188,18 +1252,19 @@ function renderSaleStoreChips() {
     wrap.append(makeChip(store === "all" ? "すべて" : store, state.saleStore === store, () => {
       state.saleStore = store; renderSaleStoreChips(); renderSales();
     }, {
+      key: `store-${store}`,
       store: store === "all" ? null : store,
       count,
       countLabel: `${store === "all" ? "すべて" : store}、${count}件`,
     }));
   }
   syncChipsRow();
+  restoreFocus();
 }
 function renderUpdated() {
   const elUpdated = $("#last-updated");
   if (!state.updatedAt) {
     elUpdated.textContent = "";
-    elUpdated.removeAttribute("aria-label");
     return;
   }
   const parts = new Intl.DateTimeFormat("ja-JP", {
@@ -1208,13 +1273,46 @@ function renderUpdated() {
   }).formatToParts(state.updatedAt);
   const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
   elUpdated.textContent = `${value.month}/${value.day} ${value.hour}:${value.minute}更新`;
-  elUpdated.setAttribute("aria-label",
-    `最終更新 ${value.month}月${value.day}日 ${value.hour}時${value.minute}分`);
+}
+
+/* Re-rendering replaces list/chip nodes; if focus was inside one, put it
+ * back on the equivalent control instead of dropping it to <body>.
+ * This also covers the periodic re-render while the user is tabbing. */
+function captureFocus() {
+  const ae = document.activeElement;
+  if (!ae || ae === document.body) return () => {};
+  const zone = ae.closest(
+    "#summary, #giveaways, #going-paid, #sales, #hero," +
+    " #platform-chips, #sale-chips, #source-list");
+  if (!zone) return () => {};
+  const claimId = ae.dataset ? ae.dataset.claimId : null;
+  const chipKey = ae.dataset ? ae.dataset.chipKey : null;
+  const label = ae.getAttribute ? ae.getAttribute("aria-label") : null;
+  const zoneId = zone.id;
+  return () => {
+    if (ae.isConnected) return;
+    const root = document.getElementById(zoneId);
+    if (!root) return;
+    let target = null;
+    if (claimId) {
+      target = root.querySelector(`[data-claim-id="${CSS.escape(claimId)}"]`);
+    }
+    if (!target && chipKey) {
+      target = root.querySelector(`[data-chip-key="${CSS.escape(chipKey)}"]`);
+    }
+    if (!target && label) {
+      target = [...root.querySelectorAll("[aria-label]")]
+        .find((node) => node.getAttribute("aria-label") === label);
+    }
+    if (target) target.focus({ preventScroll: true });
+  };
 }
 
 function renderAll() {
+  const restoreFocus = captureFocus();
   renderFreeLists();
   renderSales();
+  restoreFocus();
 }
 
 /* ---------- toast ---------- */
@@ -1234,10 +1332,32 @@ function showToast(message, undo, iconName = "cloud_off") {
 }
 function hideToast() {
   const toast = $("#toast");
+  const hadFocus = toast.contains(document.activeElement);
   toast.classList.remove("show");
   toastUndo = null;
   clearTimeout(toastTimer);
-  setTimeout(() => { toast.hidden = true; }, 300);
+  setTimeout(() => {
+    toast.hidden = true;
+    if (hadFocus) {
+      const bulk = $("#bulk-claim-btn");
+      (!$("#bulk-bar").hidden ? bulk : $("#menu-btn")).focus();
+    }
+  }, 300);
+}
+{
+  const toast = $("#toast");
+  const pause = () => clearTimeout(toastTimer);
+  const resume = () => {
+    if (toast.hidden) return;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 9000);
+  };
+  toast.addEventListener("mouseenter", pause);
+  toast.addEventListener("mouseleave", resume);
+  toast.addEventListener("focusin", pause);
+  toast.addEventListener("focusout", (e) => {
+    if (!toast.contains(e.relatedTarget)) resume();
+  });
 }
 $("#toast-close").addEventListener("click", hideToast);
 $("#toast-action").addEventListener("click", () => {
@@ -1297,7 +1417,6 @@ function renderSourceSummary(counts) {
     lab.append(icon(iconName, cls === "failed" || cls === "ok"),
       document.createTextNode(label));
     stat.append(lab, el("p", "summary-count", String(count)));
-    stat.setAttribute("aria-label", `${label} ${count}件`);
     wrap.append(stat);
   }
 }
@@ -1404,14 +1523,16 @@ async function refresh() {
   const btn = $("#refresh-btn");
   const logBtn = $("#sources-refresh-btn");
   const logStatus = $("#sources-refresh-status");
-  btn.disabled = true;
+  btn.setAttribute("aria-disabled", "true");
   btn.classList.add("loading");
   btn.setAttribute("aria-busy", "true");
+  btn.setAttribute("aria-label", "情報を更新中");
   btn.querySelector(".refresh-label").textContent = "更新中";
   if (logBtn) {
-    logBtn.disabled = true;
+    logBtn.setAttribute("aria-disabled", "true");
     logBtn.classList.add("loading");
     logBtn.setAttribute("aria-busy", "true");
+    logBtn.setAttribute("aria-label", "情報源を更新中");
     logBtn.querySelector(".sources-refresh-label").textContent = "更新中";
   }
   if (logStatus) logStatus.textContent = "情報源を更新しています。";
@@ -1453,14 +1574,16 @@ async function refresh() {
       `取得に失敗した情報源：${errors.join("、")}。前回取得分を表示している場合があります。`);
   }
   state.refreshing = false;
-  btn.disabled = false;
+  btn.removeAttribute("aria-disabled");
   btn.classList.remove("loading");
   btn.removeAttribute("aria-busy");
+  btn.setAttribute("aria-label", "情報を今すぐ更新");
   btn.querySelector(".refresh-label").textContent = "更新";
   if (logBtn) {
-    logBtn.disabled = false;
+    logBtn.removeAttribute("aria-disabled");
     logBtn.classList.remove("loading");
     logBtn.removeAttribute("aria-busy");
+    logBtn.setAttribute("aria-label", "情報源を今すぐ更新");
     logBtn.querySelector(".sources-refresh-label").textContent = "更新";
   }
   if (logStatus) {
@@ -1470,11 +1593,13 @@ async function refresh() {
   }
   $("#sources-log-panel").removeAttribute("aria-busy");
   $("#wavy-progress").hidden = true;
+  const restoreFocus = captureFocus();
   renderGiveaways();
   renderSaleStoreChips();
   renderSales();
   renderUpdated();
   renderSources();
+  restoreFocus();
 }
 
 /* ---------- theme ---------- */
@@ -1518,7 +1643,7 @@ function applyTheme() {
   $("#theme-color-name").textContent = entry ? `選択中：${entry[1]}` : "";
   // Keep the browser chrome in step with the surface color.
   const surface = getComputedStyle(root)
-    .getPropertyValue("--md-sys-color-surface-container").trim();
+    .getPropertyValue("--md-sys-color-surface").trim();
   if (surface) {
     document.querySelector('meta[name="theme-color"]').setAttribute("content", surface);
   }
@@ -1566,17 +1691,19 @@ function openDrawer() {
   const scrim = $("#scrim");
   clearTimeout(drawerCloseTimer);
   drawer.hidden = false;
+  drawer.inert = false;
   scrim.hidden = false;
   requestAnimationFrame(() => {
     drawer.classList.add("open");
     scrim.classList.add("open");
+    $("#drawer-close").focus();
   });
-  $("#drawer-close").focus();
 }
 function closeDrawer(options = {}) {
   const drawer = $("#drawer");
   const scrim = $("#scrim");
   drawer.classList.remove("open");
+  drawer.inert = true;
   scrim.classList.remove("open");
   clearTimeout(drawerCloseTimer);
   if (options.immediate) {

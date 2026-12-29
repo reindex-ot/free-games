@@ -2,20 +2,20 @@
 
 /* App-shell cache for offline use. API responses are not cached here;
  * the page keeps the last fetched data in localStorage instead.
- * Google Fonts (Roboto / Noto Sans JP / Material Symbols) are cached at
- * runtime so icons and type survive offline after the first load.
+ * The bundled Material Symbols subset is part of the shell; Google
+ * Fonts text faces (Roboto / Noto Sans JP) are cached at runtime.
  * All paths are relative so the app works under a subpath
  * (e.g. https://reindex-ot.github.io/free-games/).
  */
 
-const CACHE_NAME = "free-games-shell-v23";
+const CACHE_NAME = "free-games-shell-v25";
 const FONT_CACHE_NAME = "free-games-fonts-v1";
 const SHELL_FILES = [
   ".",
   "index.html",
   "styles.css",
   "app.js",
-  "manifest.webmanifest?v=23",
+  "manifest.webmanifest?v=25",
   "icons/icon.svg",
   "icons/icon-maskable.svg",
 ];
